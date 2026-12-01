@@ -2,10 +2,20 @@
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import DisplayHexGrid from "@/components/pages/sim-page/hex-grid"
 import { Input } from "@/components/ui/input"
-import { Atom, Camera, Check, Columns2, HelpCircle, Maximize2, Minimize2 } from "lucide-react"
+import {
+  Atom,
+  Camera,
+  Check,
+  Columns2,
+  HelpCircle,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+} from "lucide-react"
 import AtomColorKey from "@/components/pages/sim-page/atom-color-key"
 import AtomCountsChart from "@/components/pages/sim-page/atom-counts-chart"
 import { Label } from "@/components/ui/label"
@@ -38,6 +48,11 @@ import IntercalationPanel, {
 // tab is open, and auto-refresh waits at least 10x the last read's cost.
 const INTERCALATION_MIN_INTERVAL_MS = 500
 const INTERCALATION_SLOW_MS = 100
+
+// Saved lattice frames. 1× shows one frame every 400ms; 4× and 16× are the time-lapse.
+const REPLAY_SPEEDS = [1, 4, 16] as const
+type ReplaySpeed = (typeof REPLAY_SPEEDS)[number]
+const REPLAY_BASE_MS = 400
 
 interface CustomWasmModule {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -474,11 +489,15 @@ export default function SimPageClientView() {
   const [snapshotCount, setSnapshotCount] = useState(0)
   const [snapshotIndex, setSnapshotIndex] = useState(0)
   const [snapshotStep, setSnapshotStep] = useState(0)
+  const [replaying, setReplaying] = useState(false)
+  const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1)
   const [compareOn, setCompareOn] = useState(false)
   const [beforeLattice, setBeforeLattice] = useState<number[] | null>(null)
   const [beforeStep, setBeforeStep] = useState(0)
   const latestLiveStateRef = useRef<number[]>([])
   const historyModeRef = useRef(false)
+  const snapshotCountRef = useRef(0)
+  const snapshotIndexRef = useRef(0)
   // Before / after keeps the run's first saved frame beside the live one.
   const compareOnRef = useRef(false)
   const beforeReadyRef = useRef(false)
@@ -639,6 +658,7 @@ export default function SimPageClientView() {
                 setRunTime(initializedModule._get_wall_time())
                 latestLiveStateRef.current = snapshotData
                 const savedFrames = initializedModule._get_snapshot_count()
+                snapshotCountRef.current = savedFrames
                 setSnapshotCount(savedFrames)
                 if (
                   compareOnRef.current &&
@@ -824,6 +844,10 @@ export default function SimPageClientView() {
     setIsPaused(false)
     isPausedRef.current = false
     setHistoryMode(false)
+    historyModeRef.current = false
+    setReplaying(false)
+    snapshotCountRef.current = 0
+    snapshotIndexRef.current = 0
     setSnapshotCount(0)
     setSnapshotIndex(0)
     setSnapshotStep(0)
@@ -1070,6 +1094,10 @@ export default function SimPageClientView() {
     setWasStopped(false)
     setSimTerminated(false)
     setHistoryMode(false)
+    historyModeRef.current = false
+    setReplaying(false)
+    snapshotCountRef.current = 0
+    snapshotIndexRef.current = 0
     setSnapshotCount(0)
     setSnapshotIndex(0)
     setSnapshotStep(0)
@@ -1192,19 +1220,54 @@ export default function SimPageClientView() {
     setSelectedCell({ x, y, state, coordination })
   }
 
-  const loadSnapshot = (idx: number) => {
-    if (!wasmModule) return
-    const clampedIdx = Math.max(0, Math.min(idx, snapshotCount - 1))
-    const buffer = getWasmBuffer(wasmModule)
-    if (!buffer) return
+  const loadSnapshot = useCallback(
+    (idx: number, opts?: { keepReplay?: boolean }) => {
+      if (!wasmModule) return
+      const count = snapshotCountRef.current
+      if (count < 1) return
+      const clampedIdx = Math.max(0, Math.min(idx, count - 1))
+      const ptr = wasmModule._get_snapshot_lattice(clampedIdx)
+      if (!ptr) return
 
-    const [nx, ny] = gridDimensions
-    const lattice = copySnapshotLattice(wasmModule, buffer, clampedIdx, nx * ny)
-    if (!lattice) return
-    setSimState(lattice)
-    setSnapshotIndex(clampedIdx)
-    setSnapshotStep(wasmModule._get_snapshot_step(clampedIdx))
-    setHistoryMode(true)
+      const buffer = getWasmBuffer(wasmModule)
+      if (!buffer) return
+
+      const [nx, ny] = gridDimensions
+      const view = new Int8Array(buffer, ptr, nx * ny)
+      setSimState(Array.from(view))
+      snapshotIndexRef.current = clampedIdx
+      setSnapshotIndex(clampedIdx)
+      setSnapshotStep(wasmModule._get_snapshot_step(clampedIdx))
+      historyModeRef.current = true
+      setHistoryMode(true)
+      if (!opts?.keepReplay) setReplaying(false)
+    },
+    [gridDimensions, wasmModule]
+  )
+
+  // Walk saved frames. This does not pause or resume the simulation itself.
+  useEffect(() => {
+    if (!replaying) return
+    const id = window.setInterval(() => {
+      const count = snapshotCountRef.current
+      const index = snapshotIndexRef.current
+      if (count < 2 || index >= count - 1) {
+        setReplaying(false)
+        return
+      }
+      loadSnapshot(index + 1, { keepReplay: true })
+    }, Math.round(REPLAY_BASE_MS / replaySpeed))
+    return () => window.clearInterval(id)
+  }, [loadSnapshot, replaying, replaySpeed])
+
+  const toggleReplay = () => {
+    if (replaying) {
+      setReplaying(false)
+      return
+    }
+    if (!wasmModule || snapshotCountRef.current < 2) return
+    loadSnapshot(0, { keepReplay: true })
+    setReplaying(true)
   }
 
   const toggleCompare = () => {
@@ -1224,6 +1287,8 @@ export default function SimPageClientView() {
   }
 
   const returnToLive = () => {
+    setReplaying(false)
+    historyModeRef.current = false
     setHistoryMode(false)
     setSimState(latestLiveStateRef.current)
   }
@@ -1861,13 +1926,49 @@ export default function SimPageClientView() {
                     </div>
                     <AtomColorKey isFullscreen={isFullscreen} carbonSpeciesColors={CARBON_SPECIES_COLORS} />
                   </div>
-                  <div className="mt-2 flex w-full shrink-0 items-center gap-2">
+                  <div className="mt-2 flex w-full shrink-0 flex-wrap items-center gap-2">
                     <div
                       className={cn(
-                        "flex h-8 min-w-0 flex-1 items-center gap-2",
-                        !(snapshotCount > 1) && "pointer-events-none opacity-50"
+                        "flex min-w-0 flex-1 flex-wrap items-center gap-2",
+                        snapshotCount < 2 && "pointer-events-none opacity-50"
                       )}
                     >
+                      <Button
+                        type="button"
+                        variant={replaying ? "default" : "outline"}
+                        size="sm"
+                        className="h-8 rounded-full"
+                        onClick={toggleReplay}
+                        disabled={snapshotCount < 2}
+                        aria-label={replaying ? "Pause replay" : "Replay growth"}
+                        title={
+                          replaying
+                            ? "Pause replay"
+                            : "Replay saved frames from the start"
+                        }
+                      >
+                        {replaying ? <Pause /> : <Play />}
+                        {replaying ? "Pause" : "Replay"}
+                      </Button>
+                      <div
+                        className="flex items-center gap-1"
+                        role="group"
+                        aria-label="Time-lapse speed"
+                      >
+                        {REPLAY_SPEEDS.map((speed) => (
+                          <Button
+                            key={speed}
+                            type="button"
+                            variant={replaySpeed === speed ? "default" : "outline"}
+                            size="xs"
+                            className="rounded-full px-2"
+                            aria-pressed={replaySpeed === speed}
+                            onClick={() => setReplaySpeed(speed)}
+                          >
+                            {speed}×
+                          </Button>
+                        ))}
+                      </div>
                       <Slider
                         min={0}
                         max={Math.max(0, snapshotCount - 1)}
@@ -1877,11 +1978,12 @@ export default function SimPageClientView() {
                             : Math.max(0, snapshotCount - 1),
                         ]}
                         onValueChange={(values) => loadSnapshot(values[0])}
-                        className="flex-1"
+                        aria-label="Dendrite growth timeline"
+                        className="min-w-32 flex-1"
                       />
                       <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {historyMode
-                          ? `step ${snapshotStep.toLocaleString()}`
+                          ? `frame ${snapshotIndex + 1}/${snapshotCount} · step ${snapshotStep.toLocaleString()}`
                           : "live"}
                       </span>
                       {historyMode && (
@@ -1889,7 +1991,7 @@ export default function SimPageClientView() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-9 rounded-full text-primary"
+                          className="h-8 rounded-full text-primary"
                           onClick={returnToLive}
                         >
                           Back to Live
