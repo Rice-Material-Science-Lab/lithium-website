@@ -79,7 +79,7 @@ export default function ChatPanel() {
       role="dialog"
       aria-label="Ask the Lab"
       className={cn(
-        "z-50 flex h-110 flex-col rounded-2xl border border-border bg-card/95 text-card-foreground shadow-lg ring-1 ring-foreground/10 backdrop-blur-xl",
+        "z-50 flex h-110 flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-lg",
         floating
           ? "fixed right-4 bottom-4 max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] shadow-[0_24px_64px_-20px_rgb(0_0_0/0.45)] sm:right-6 sm:bottom-6"
           : "absolute top-full right-0 mt-3 w-96 max-w-[calc(100vw-2rem)]"
