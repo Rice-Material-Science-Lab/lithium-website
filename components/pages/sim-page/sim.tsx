@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card"
 import { useState, useEffect, useRef, useMemo } from "react"
 import DisplayHexGrid from "@/components/pages/sim-page/hex-grid"
 import { Input } from "@/components/ui/input"
-import { Atom, Camera, Check, HelpCircle, Maximize2, Minimize2 } from "lucide-react"
+import { Atom, Camera, Check, Columns2, HelpCircle, Maximize2, Minimize2 } from "lucide-react"
 import AtomColorKey from "@/components/pages/sim-page/atom-color-key"
 import AtomCountsChart from "@/components/pages/sim-page/atom-counts-chart"
 import { Label } from "@/components/ui/label"
@@ -112,6 +112,17 @@ interface CustomWasmModule {
   _get_snapshot_count(): number
   _get_snapshot_step(idx: number): number
   _get_snapshot_lattice(idx: number): number
+}
+
+function copySnapshotLattice(
+  mod: CustomWasmModule,
+  buffer: ArrayBuffer,
+  idx: number,
+  cells: number
+): number[] | null {
+  const ptr = mod._get_snapshot_lattice(idx)
+  if (!ptr || cells < 1) return null
+  return Array.from(new Int8Array(buffer, ptr, cells))
 }
 
 function generateStartingLattice(w: number, h: number) {
@@ -463,8 +474,14 @@ export default function SimPageClientView() {
   const [snapshotCount, setSnapshotCount] = useState(0)
   const [snapshotIndex, setSnapshotIndex] = useState(0)
   const [snapshotStep, setSnapshotStep] = useState(0)
+  const [compareOn, setCompareOn] = useState(false)
+  const [beforeLattice, setBeforeLattice] = useState<number[] | null>(null)
+  const [beforeStep, setBeforeStep] = useState(0)
   const latestLiveStateRef = useRef<number[]>([])
   const historyModeRef = useRef(false)
+  // Before / after keeps the run's first saved frame beside the live one.
+  const compareOnRef = useRef(false)
+  const beforeReadyRef = useRef(false)
   const [intercalation, setIntercalation] = useState<IntercalationStats | null>(
     null
   )
@@ -621,7 +638,25 @@ export default function SimPageClientView() {
                 setStepsRan(step)
                 setRunTime(initializedModule._get_wall_time())
                 latestLiveStateRef.current = snapshotData
-                setSnapshotCount(initializedModule._get_snapshot_count())
+                const savedFrames = initializedModule._get_snapshot_count()
+                setSnapshotCount(savedFrames)
+                if (
+                  compareOnRef.current &&
+                  !beforeReadyRef.current &&
+                  savedFrames > 0
+                ) {
+                  const first = copySnapshotLattice(
+                    initializedModule,
+                    buffer,
+                    0,
+                    totalElements
+                  )
+                  if (first) {
+                    beforeReadyRef.current = true
+                    setBeforeLattice(first)
+                    setBeforeStep(initializedModule._get_snapshot_step(0))
+                  }
+                }
                 if (!historyModeRef.current) {
                   setSimState(snapshotData)
                 }
@@ -792,6 +827,9 @@ export default function SimPageClientView() {
     setSnapshotCount(0)
     setSnapshotIndex(0)
     setSnapshotStep(0)
+    beforeReadyRef.current = false
+    setBeforeLattice(null)
+    setBeforeStep(0)
     setSimState(generateStartingLattice(nx, ny))
 
     wasmModule._init_simulation()
@@ -1157,18 +1195,32 @@ export default function SimPageClientView() {
   const loadSnapshot = (idx: number) => {
     if (!wasmModule) return
     const clampedIdx = Math.max(0, Math.min(idx, snapshotCount - 1))
-    const ptr = wasmModule._get_snapshot_lattice(clampedIdx)
-    if (!ptr) return
-
     const buffer = getWasmBuffer(wasmModule)
     if (!buffer) return
 
     const [nx, ny] = gridDimensions
-    const view = new Int8Array(buffer, ptr, nx * ny)
-    setSimState(Array.from(view))
+    const lattice = copySnapshotLattice(wasmModule, buffer, clampedIdx, nx * ny)
+    if (!lattice) return
+    setSimState(lattice)
     setSnapshotIndex(clampedIdx)
     setSnapshotStep(wasmModule._get_snapshot_step(clampedIdx))
     setHistoryMode(true)
+  }
+
+  const toggleCompare = () => {
+    const next = !compareOn
+    compareOnRef.current = next
+    setCompareOn(next)
+    if (!next || !wasmModule || beforeReadyRef.current) return
+    const buffer = getWasmBuffer(wasmModule)
+    if (!buffer) return
+    const nx = wasmModule._get_width()
+    const ny = wasmModule._get_height()
+    const first = copySnapshotLattice(wasmModule, buffer, 0, nx * ny)
+    if (!first) return
+    beforeReadyRef.current = true
+    setBeforeLattice(first)
+    setBeforeStep(wasmModule._get_snapshot_step(0))
   }
 
   const returnToLive = () => {
@@ -1680,7 +1732,12 @@ export default function SimPageClientView() {
 
                           <div
                             ref={gridContainerRef}
-                            className="relative flex w-full flex-1 grow items-center justify-center overflow-hidden"
+                            className={cn(
+                              "relative flex min-h-0 w-full flex-1 grow overflow-hidden",
+                              compareOn
+                                ? "flex-col gap-2 sm:flex-row sm:gap-3"
+                                : "items-center justify-center"
+                            )}
                             style={
                               {
                                 touchAction: "manipulation",
@@ -1698,108 +1755,164 @@ export default function SimPageClientView() {
                             onDragStart={(e) => e.preventDefault()}
                             onPointerDown={(e) => e.preventDefault()}
                           >
+                            {compareOn && (
+                              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                                <p className="shrink-0 pb-1 text-center text-xs font-medium text-muted-foreground">
+                                  Before · step {beforeStep.toLocaleString()}
+                                </p>
+                                <div className="min-h-0 flex-1">
+                                  {beforeLattice ? (
+                                    <DisplayHexGrid
+                                      width={gridDimensions[0]}
+                                      height={gridDimensions[1]}
+                                      data={beforeLattice}
+                                    />
+                                  ) : (
+                                    <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
+                                      Waiting for the first saved frame
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                             <div
-                              ref={gridContentRef}
-                              className="h-full w-full grow"
-                            >
-                              <DisplayHexGrid
-                                width={gridDimensions[0]}
-                                height={gridDimensions[1]}
-                                data={simState}
-                                onCellClick={
-                                  historyMode
-                                    ? undefined
-                                    : drawingCarbon
-                                      ? (x: number, y: number) =>
-                                          toggleCarbonSite(x, y)
-                                      : (x: number, y: number) =>
-                                          inspectCell(x, y)
-                                }
-                              />
-                            </div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
                               className={cn(
-                                "absolute bottom-0 left-0 z-10 h-9 gap-1.5 rounded-2xl bg-card/80 backdrop-blur",
-                                justSaved && "border-success text-success"
+                                "relative min-h-0 min-w-0",
+                                compareOn ? "flex flex-1 flex-col" : "h-full w-full"
                               )}
-                              onClick={(e) => {
-                                saveSnapshot()
-                                e.currentTarget.blur()
-                              }}
-                              disabled={!hasRunOnce}
-                              title={
-                                hasRunOnce
-                                  ? "Save this lattice to your snapshot gallery"
-                                  : "Run the simulation first"
-                              }
                             >
-                              {justSaved ? <Check /> : <Camera />}
-                              {justSaved ? "Saved" : "Save snapshot"}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              className="absolute right-0 bottom-0 z-10 size-9 rounded-2xl bg-card/80 backdrop-blur"
-                              onClick={(e) => {
-                                toggleFullscreen()
-                                e.currentTarget.blur()
-                              }}
-                              aria-label={
-                                isFullscreen
-                                  ? "Exit fullscreen"
-                                  : "Enter fullscreen"
-                              }
-                              title={
-                                isFullscreen
-                                  ? "Exit fullscreen (Esc)"
-                                  : "Fullscreen"
-                              }
-                            >
-                              {isFullscreen ? <Minimize2 /> : <Maximize2 />}
-                            </Button>
+                              {compareOn && (
+                                <p className="shrink-0 pb-1 text-center text-xs font-medium text-muted-foreground">
+                                  {historyMode
+                                    ? `After · step ${snapshotStep.toLocaleString()}`
+                                    : "After · live"}
+                                </p>
+                              )}
+                              <div
+                                ref={gridContentRef}
+                                className={cn(
+                                  "min-h-0 w-full",
+                                  compareOn ? "flex-1" : "h-full grow"
+                                )}
+                              >
+                                <DisplayHexGrid
+                                  width={gridDimensions[0]}
+                                  height={gridDimensions[1]}
+                                  data={simState}
+                                  onCellClick={
+                                    historyMode
+                                      ? undefined
+                                      : drawingCarbon
+                                        ? (x: number, y: number) =>
+                                            toggleCarbonSite(x, y)
+                                        : (x: number, y: number) =>
+                                            inspectCell(x, y)
+                                  }
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className={cn(
+                                  "absolute bottom-0 left-0 z-10 h-9 gap-1.5 rounded-2xl bg-card/80 backdrop-blur",
+                                  justSaved && "border-success text-success"
+                                )}
+                                onClick={(e) => {
+                                  saveSnapshot()
+                                  e.currentTarget.blur()
+                                }}
+                                disabled={!hasRunOnce}
+                                title={
+                                  hasRunOnce
+                                    ? "Save this lattice to your snapshot gallery"
+                                    : "Run the simulation first"
+                                }
+                              >
+                                {justSaved ? <Check /> : <Camera />}
+                                {justSaved ? "Saved" : "Save snapshot"}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                className="absolute right-0 bottom-0 z-10 size-9 rounded-2xl bg-card/80 backdrop-blur"
+                                onClick={(e) => {
+                                  toggleFullscreen()
+                                  e.currentTarget.blur()
+                                }}
+                                aria-label={
+                                  isFullscreen
+                                    ? "Exit fullscreen"
+                                    : "Enter fullscreen"
+                                }
+                                title={
+                                  isFullscreen
+                                    ? "Exit fullscreen (Esc)"
+                                    : "Fullscreen"
+                                }
+                              >
+                                {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
                     <AtomColorKey isFullscreen={isFullscreen} carbonSpeciesColors={CARBON_SPECIES_COLORS} />
                   </div>
-                  <div
-                    className={
-                      "mt-2 flex h-8 w-full shrink-0 items-center gap-2 " +
-                      (!(snapshotCount > 1) && "pointer-events-none opacity-50")
-                    }
-                  >
-                    <Slider
-                      min={0}
-                      max={Math.max(0, snapshotCount - 1)}
-                      value={[
-                        historyMode
-                          ? snapshotIndex
-                          : Math.max(0, snapshotCount - 1),
-                      ]}
-                      onValueChange={(values) => loadSnapshot(values[0])}
-                      className="flex-1"
-                    />
-                    <span className="text-xs whitespace-nowrap text-muted-foreground">
-                      {historyMode
-                        ? `step ${snapshotStep.toLocaleString()}`
-                        : "live"}
-                    </span>
-                    {historyMode && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 rounded-full text-primary"
-                        onClick={returnToLive}
-                      >
-                        Back to Live
-                      </Button>
-                    )}
+                  <div className="mt-2 flex w-full shrink-0 items-center gap-2">
+                    <div
+                      className={cn(
+                        "flex h-8 min-w-0 flex-1 items-center gap-2",
+                        !(snapshotCount > 1) && "pointer-events-none opacity-50"
+                      )}
+                    >
+                      <Slider
+                        min={0}
+                        max={Math.max(0, snapshotCount - 1)}
+                        value={[
+                          historyMode
+                            ? snapshotIndex
+                            : Math.max(0, snapshotCount - 1),
+                        ]}
+                        onValueChange={(values) => loadSnapshot(values[0])}
+                        className="flex-1"
+                      />
+                      <span className="text-xs whitespace-nowrap text-muted-foreground">
+                        {historyMode
+                          ? `step ${snapshotStep.toLocaleString()}`
+                          : "live"}
+                      </span>
+                      {historyMode && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-9 rounded-full text-primary"
+                          onClick={returnToLive}
+                        >
+                          Back to Live
+                        </Button>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant={compareOn ? "default" : "outline"}
+                      size="sm"
+                      className="h-9 shrink-0 gap-1.5 rounded-full"
+                      aria-pressed={compareOn}
+                      disabled={!compareOn && !(snapshotCount > 1)}
+                      onClick={toggleCompare}
+                      title={
+                        compareOn || snapshotCount > 1
+                          ? "Show this run's first saved frame next to the current one"
+                          : "Run the simulation until it has saved more than one frame"
+                      }
+                    >
+                      <Columns2 className="h-4 w-4" />
+                      Before / after
+                    </Button>
                   </div>
                 </Card>
               </Reveal>
