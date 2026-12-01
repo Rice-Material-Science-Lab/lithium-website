@@ -262,9 +262,17 @@ export default function HelpDialog({
                   state and coordination number.
                 </li>
                 <li>
-                  The slider beneath the grid scrubs through saved lattice
-                  snapshots &mdash; use &ldquo;Back to Live&rdquo; to return to
-                  the current step.
+                  The timeline beneath the grid scrubs saved lattice frames.
+                  Replay plays them in order; 4× and 16× are a faster
+                  time-lapse of that growth. Back to Live returns to the
+                  current step.
+                </li>
+                <li>
+                  <span className="font-medium text-foreground">
+                    Before / after
+                  </span>{" "}
+                  shows this run&apos;s first saved frame beside the frame on
+                  the slider, or beside the live frame.
                 </li>
                 <li>
                   Press{" "}

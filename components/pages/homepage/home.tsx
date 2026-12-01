@@ -311,6 +311,9 @@ export default function HomepageClientView() {
             <Link href="/library" className="hover:text-foreground">
               Library
             </Link>
+            <Link href="/research" className="hover:text-foreground">
+              Research
+            </Link>
             <a
               href="#top"
               onClick={(e) => {
