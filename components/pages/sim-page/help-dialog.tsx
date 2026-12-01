@@ -268,6 +268,13 @@ export default function HelpDialog({
                   current step.
                 </li>
                 <li>
+                  <span className="font-medium text-foreground">
+                    Before / after
+                  </span>{" "}
+                  shows this run&apos;s first saved frame beside the frame on
+                  the slider, or beside the live frame.
+                </li>
+                <li>
                   Press{" "}
                   <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs ">
                     Space
