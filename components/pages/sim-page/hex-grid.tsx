@@ -1,9 +1,9 @@
 "use client"
 
 import { HexGrid, Layout, Hexagon } from "react-hexgrid"
-import { useEffect, useState, useCallback, useRef } from "react"
+import { memo, useEffect, useId, useState, useCallback, useRef } from "react"
 
-export default function DisplayHexGrid({
+function DisplayHexGrid({
   data,
   width,
   height,
@@ -16,6 +16,9 @@ export default function DisplayHexGrid({
 }) {
   const [mounted, setMounted] = useState(false)
   const lastInteractedCellRef = useRef<string | null>(null)
+  // Two grids can be on screen at once (before / after). A shared clip id
+  // would make both lattices use one path.
+  const clipId = `lattice-clip-${useId().replace(/:/g, "")}`
 
   useEffect(() => {
     const handle = requestAnimationFrame(() => setMounted(true))
@@ -105,12 +108,12 @@ export default function DisplayHexGrid({
     >
       <HexGrid width="100%" height="100%" viewBox={viewBox}>
         <defs>
-          <clipPath id="side-clip">
+          <clipPath id={clipId}>
             <rect x={clipX} y={clipY} width={clipWidth} height={clipHeight} />
           </clipPath>
         </defs>
 
-        <g clipPath="url(#side-clip)">
+        <g clipPath={`url(#${clipId})`}>
           <Layout size={{ x: hexSize, y: hexSize }} flat={false} spacing={1} origin={{ x: 0, y: 0 }}>
             {hexagons.map((hex, i) => (
               <Hexagon
@@ -153,3 +156,5 @@ export default function DisplayHexGrid({
     </div>
   )
 }
+
+export default memo(DisplayHexGrid)

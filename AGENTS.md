@@ -68,8 +68,10 @@ public/
 - **Source:** `lithium-kmc` repo (C++), compiled to WASM via Emscripten
 - **Loaded in:** `components/pages/sim-page/sim.tsx` via dynamic import
 - **Dev cache-bust:** `?v=${Date.now()}` on both `.js` and `.wasm`
-- **Prod cache-bust:** `WASM_VERSION = "2026-09-29"` — bump when rebuilding WASM
-- **Interface:** `CustomWasmModule` type in `sim.tsx` lines 27–97
+- **Prod cache-bust:** `WASM_VERSION = process.env.LKMC_WASM_VERSION` — a content hash of `public/lkmc-wasm.{js,wasm}` computed in `next.config.ts` at build time. No manual bump; it changes exactly when the bytes do (including lithium-kmc bot updates)
+- **Provenance:** once lithium-kmc CI writes `public/lkmc-wasm.build.json` (lithium-kmc commit, Emscripten version, sha256 of the served files), `next.config.ts` verifies its hashes against the actual files and the sim's How to use dialog shows the build hash plus the source commit (or a mismatch warning). Without the file, only the hash is shown
+- **Interface:** `CustomWasmModule` type in `sim.tsx` lines 39–112
+- **Intercalation stats:** `get_intercalation_json` (lithium-kmc PR #78) shown in the sim's Intercalation tab (`intercalation-panel.tsx`). It costs O(gap columns × lattice), so it is read only while that tab is open and throttled. Gap columns exist only beside *vertical* carbon columns; the leaning graphite lattice (height ≥ 4) yields none
 - **Callbacks registered on `window`:** `updateSimulation`, `onSimulationTerminated`, `onBatchRunProgress`
 
 ### Simulator State Machine
@@ -115,7 +117,7 @@ Import as `@/components/ui/button`, `@/lib/utils`, etc.
 
 2. **WASM loading:** Only runs in browser. The dynamic import uses `/* @vite-ignore */ /* webpackIgnore: true */` comments to prevent bundler processing.
 
-3. **Simulator params persisted:** `localStorage` key `lkmc-sim-params-v4` — version bump clears old params.
+3. **Simulator params persisted:** `localStorage` key `lkmc-sim-params-v5` — version bump clears old params. v5 picks up the softer graphite carbon bond (−0.35 eV) from lithium-kmc.
 
 4. **Grid dimensions:** Controlled by `width`/`height` inputs → `gridDimensions` state. Changing them before first run resizes the preview lattice live.
 
@@ -128,6 +130,8 @@ Import as `@/components/ui/button`, `@/lib/utils`, etc.
 8. **TypeScript strict mode** — `strict: true`, `noEmit: true`.
 
 9. **Prefer canonical Tailwind utilities over arbitrary values.** When a canonical utility produces the exact same style, use it — the Tailwind linter flags the arbitrary form (`suggestCanonicalClasses`). Examples: `min-h-80`, not `min-h-[320px]`; `min-w-140`, not `min-w-[560px]`; `ring-3`, not `ring-[3px]`; `p-0.75`, not `p-[3px]`. Tailwind v4 spacing utilities accept any multiple of 0.25 (including fractions like `0.75` and large values like `140`), so most px sizes map. Only use arbitrary values when no canonical utility matches: `calc()` expressions, `%`/`svh`/`vw` units, non-scale sizes (e.g. `text-[11px]`, `tracking-[0.18em]`, `h-[18.4px]`), arbitrary colors, shadows, and data/variant selectors.
+
+10. **UI screenshots.** Any change a person can see in the browser needs before and after screenshots in a pull request comment before the PR is handed off. Use the same page, viewport, and open state in each pair. Include light and dark when the change can look different in both. Show the control in the page.
 
 ---
 

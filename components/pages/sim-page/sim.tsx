@@ -2,10 +2,20 @@
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import DisplayHexGrid from "@/components/pages/sim-page/hex-grid"
 import { Input } from "@/components/ui/input"
-import { Atom, Camera, Check, HelpCircle, Maximize2, Minimize2 } from "lucide-react"
+import {
+  Atom,
+  Camera,
+  Check,
+  Columns2,
+  HelpCircle,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+} from "lucide-react"
 import AtomColorKey from "@/components/pages/sim-page/atom-color-key"
 import AtomCountsChart from "@/components/pages/sim-page/atom-counts-chart"
 import { Label } from "@/components/ui/label"
@@ -24,6 +34,25 @@ import { CellInfo } from "@/lib/types"
 import { Reveal } from "../homepage/layout-primitives"
 import { cn } from "@/lib/utils"
 import { SnapshotGallery, useSimSnapshots } from "./snapshot-gallery"
+import IntercalationPanel, {
+  appendHistory,
+  intercalationTotals,
+  readIntercalationStats,
+  supportsIntercalation,
+  type IntercalationHistoryPoint,
+  type IntercalationStats,
+} from "./intercalation-panel"
+
+// Intercalation stats cost O(gap columns x lattice) in the current WASM
+// (~5 ms at 60x25, ~190 ms at 200x100), so they are read only while their
+// tab is open, and auto-refresh waits at least 10x the last read's cost.
+const INTERCALATION_MIN_INTERVAL_MS = 500
+const INTERCALATION_SLOW_MS = 100
+
+// Saved lattice frames. 1× shows one frame every 400ms; 4× and 16× are the time-lapse.
+const REPLAY_SPEEDS = [1, 4, 16] as const
+type ReplaySpeed = (typeof REPLAY_SPEEDS)[number]
+const REPLAY_BASE_MS = 400
 
 interface CustomWasmModule {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -82,6 +111,9 @@ interface CustomWasmModule {
 
   _get_stats_json(): number
   _get_stats_json_len(): number
+  // Added in lithium-kmc PR #78; optional so a cached pre-#78 build still types.
+  _get_intercalation_json?(): number
+  _get_intercalation_json_len?(): number
   _set_stats_interval(interval: number): void
   _get_stats_interval(): number
   _get_terminated(): number
@@ -95,6 +127,17 @@ interface CustomWasmModule {
   _get_snapshot_count(): number
   _get_snapshot_step(idx: number): number
   _get_snapshot_lattice(idx: number): number
+}
+
+function copySnapshotLattice(
+  mod: CustomWasmModule,
+  buffer: ArrayBuffer,
+  idx: number,
+  cells: number
+): number[] | null {
+  const ptr = mod._get_snapshot_lattice(idx)
+  if (!ptr || cells < 1) return null
+  return Array.from(new Int8Array(buffer, ptr, cells))
 }
 
 function generateStartingLattice(w: number, h: number) {
@@ -140,9 +183,19 @@ function applyCarbonOverlay(
 //           chain of touching atoms leaning right.
 //   30 deg: second-neighbour direction -> a straight line whose atoms sit
 //           one lattice step apart (they share neighbours but not an edge).
+//   90 deg: one lattice column per stack (same x on every row; it zigzags
+//           by half a cell on screen because of the odd-r offset). This is
+//           the only layout that leaves whole empty columns between the
+//           stacks, which is what the intercalation stats count as gaps.
 // Odd rows are shifted half a cell right (odd-r layout, same as the C++).
-export type GraphiteAngle = "60" | "30"
+export type GraphiteAngle = "60" | "30" | "90"
 export type GraphiteSpec = { height: number; angle: GraphiteAngle }
+
+// Carbon bond merged in lithium-website PR 59. Column height is the page
+// default that PR left in place. The 0.30 eV gallery barrier is the engine
+// default in lithium-kmc PR 83; this page cannot set it.
+const DEFAULT_CARBON_ENERGY = -0.35
+const DEFAULT_GRAPHITE_HEIGHT = 15
 
 function graphiteKeys(nx: number, ny: number, spec: GraphiteSpec): string[] {
   const h = Math.min(Math.max(1, Math.floor(spec.height)), Math.max(1, ny - 3))
@@ -156,7 +209,8 @@ function graphiteKeys(nx: number, ny: number, spec: GraphiteSpec): string[] {
     let x = x0
     for (let y = 1; y <= h; y++) {
       keys.add(`${((x % nx) + nx) % nx},${y}`)
-      x += (y & 1 ? 1 : 0) + extra // up-right neighbour (+1 cell for 30 deg)
+      // up-right neighbour (+1 cell for 30 deg); 90 deg stays in its column
+      if (spec.angle !== "90") x += (y & 1 ? 1 : 0) + extra
     }
   }
   return [...keys]
@@ -216,7 +270,7 @@ export default function SimPageClientView() {
   const [graphiteSites, setGraphiteSites] = useState<Set<string>>(new Set())
   const [graphiteSpec, setGraphiteSpec] = useState<GraphiteSpec | null>(null)
   const CARBON_SPECIES_COLORS = ["var(--lattice-carbon)"]
-  const [carbonEnergy, setCarbonEnergy] = useState(-0.6)
+  const [carbonEnergy, setCarbonEnergy] = useState(DEFAULT_CARBON_ENERGY)
   const [selectedCell, setSelectedCell] = useState<CellInfo | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -344,7 +398,7 @@ export default function SimPageClientView() {
     }[]
   >([])
 
-  const STORAGE_KEY = "lkmc-sim-params-v4"
+  const STORAGE_KEY = "lkmc-sim-params-v5"
 
   // Restore saved params on mount (skip grid size -- covered separately
   // by width/height inputs which already default sensibly).
@@ -370,7 +424,7 @@ export default function SimPageClientView() {
         if (typeof saved.depAttFreq === "number")
           setDepAttFreq(clamp(saved.depAttFreq, 1e8, 1e10))
         if (typeof saved.passAttFreq === "number")
-          setPassAttFreq(clamp(saved.passAttFreq, 1e1, 1e6))
+          setPassAttFreq(clamp(saved.passAttFreq, 0, 1e6))
         if (typeof saved.carbonEnergy === "number")
           setCarbonEnergy(clamp(saved.carbonEnergy, -2.0, 0))
         if (typeof saved.stepsToRun === "string")
@@ -435,8 +489,27 @@ export default function SimPageClientView() {
   const [snapshotCount, setSnapshotCount] = useState(0)
   const [snapshotIndex, setSnapshotIndex] = useState(0)
   const [snapshotStep, setSnapshotStep] = useState(0)
+  const [replaying, setReplaying] = useState(false)
+  const [replaySpeed, setReplaySpeed] = useState<ReplaySpeed>(1)
+  const [compareOn, setCompareOn] = useState(false)
+  const [beforeLattice, setBeforeLattice] = useState<number[] | null>(null)
+  const [beforeStep, setBeforeStep] = useState(0)
   const latestLiveStateRef = useRef<number[]>([])
   const historyModeRef = useRef(false)
+  const snapshotCountRef = useRef(0)
+  const snapshotIndexRef = useRef(0)
+  // Before / after keeps the run's first saved frame beside the live one.
+  const compareOnRef = useRef(false)
+  const beforeReadyRef = useRef(false)
+  const [intercalation, setIntercalation] = useState<IntercalationStats | null>(
+    null
+  )
+  const [intercalationSlow, setIntercalationSlow] = useState(false)
+  const [intercalationHistory, setIntercalationHistory] = useState<
+    IntercalationHistoryPoint[]
+  >([])
+  const activeTabRef = useRef("atom-counts")
+  const intercalationTimingRef = useRef({ at: -Infinity, cost: 0 })
 
   useEffect(() => {
     historyModeRef.current = historyMode
@@ -473,9 +546,11 @@ export default function SimPageClientView() {
         // this is the main lever on load time, since re-fetching a
         // multi-MB .wasm binary on every visit was otherwise unavoidable.
         const isDev = process.env.NODE_ENV !== "production"
-        // Bump whenever lkmc-wasm.js/.wasm are rebuilt, so browsers don't
-        // keep running a cached old simulator after a deploy.
-        const WASM_VERSION = "2026-09-29"
+        // Content hash of lkmc-wasm.js/.wasm, computed in next.config.ts at
+        // build time, so browsers never keep a cached old simulator after a
+        // deploy -- including the lithium-kmc bot's file-only updates. No
+        // manual bump needed.
+        const WASM_VERSION = process.env.LKMC_WASM_VERSION
         const scriptUrl = isDev
           ? `/lkmc-wasm.js?v=${Date.now()}`
           : `/lkmc-wasm.js?v=${WASM_VERSION}`
@@ -582,7 +657,26 @@ export default function SimPageClientView() {
                 setStepsRan(step)
                 setRunTime(initializedModule._get_wall_time())
                 latestLiveStateRef.current = snapshotData
-                setSnapshotCount(initializedModule._get_snapshot_count())
+                const savedFrames = initializedModule._get_snapshot_count()
+                snapshotCountRef.current = savedFrames
+                setSnapshotCount(savedFrames)
+                if (
+                  compareOnRef.current &&
+                  !beforeReadyRef.current &&
+                  savedFrames > 0
+                ) {
+                  const first = copySnapshotLattice(
+                    initializedModule,
+                    buffer,
+                    0,
+                    totalElements
+                  )
+                  if (first) {
+                    beforeReadyRef.current = true
+                    setBeforeLattice(first)
+                    setBeforeStep(initializedModule._get_snapshot_step(0))
+                  }
+                }
                 if (!historyModeRef.current) {
                   setSimState(snapshotData)
                 }
@@ -593,6 +687,59 @@ export default function SimPageClientView() {
                   console.log(
                     `step=${row.step} time=${row.time} empty=${row.empty} free=${row.free} deposited=${row.deposited} passivated=${row.passivated} nu_p_used=${row.nu_p_used}`
                   )
+                }
+
+                // Intercalation history: computed in JS from the lattice copy
+                // above (O(nx*ny), sub-millisecond), so it is recorded every
+                // frame whether or not the tab is open.
+                const totals = intercalationTotals(snapshotData, width, height)
+                if (totals.gaps > 0) {
+                  setIntercalationHistory((prev) =>
+                    appendHistory(prev, {
+                      step,
+                      time: initializedModule._get_time(),
+                      intercalated: totals.intercalated,
+                      plating: totals.plating,
+                    })
+                  )
+                }
+
+                // Last on purpose: building the intercalation JSON can grow
+                // the WASM heap and detach `buffer`, so every read of
+                // `buffer` above must already be done.
+                if (activeTabRef.current === "intercalation") {
+                  const startedAt = performance.now()
+                  const last = intercalationTimingRef.current
+                  if (
+                    startedAt - last.at >=
+                    Math.max(INTERCALATION_MIN_INTERVAL_MS, last.cost * 10)
+                  ) {
+                    const stats = readIntercalationStats(
+                      initializedModule,
+                      () => getWasmBuffer(initializedModule)
+                    )
+                    const cost = performance.now() - startedAt
+                    intercalationTimingRef.current = {
+                      at: performance.now(),
+                      cost,
+                    }
+                    setIntercalationSlow(cost > INTERCALATION_SLOW_MS)
+                    setIntercalation(stats)
+                    // Same frame, same lattice: the JS totals behind the
+                    // history must agree with the WASM. A mismatch means
+                    // lithium-kmc changed the Stage 5 rules.
+                    if (
+                      stats &&
+                      (stats.intercalated_total !== totals.intercalated ||
+                        stats.plating_total !== totals.plating ||
+                        stats.gap_columns.length !== totals.gaps)
+                    ) {
+                      console.warn(
+                        "Intercalation history disagrees with get_intercalation_json; update intercalationTotals()",
+                        { wasm: stats, js: totals }
+                      )
+                    }
+                  }
                 }
               } catch (e) {
                 console.error("updateSimulation callback failed:", e)
@@ -697,9 +844,16 @@ export default function SimPageClientView() {
     setIsPaused(false)
     isPausedRef.current = false
     setHistoryMode(false)
+    historyModeRef.current = false
+    setReplaying(false)
+    snapshotCountRef.current = 0
+    snapshotIndexRef.current = 0
     setSnapshotCount(0)
     setSnapshotIndex(0)
     setSnapshotStep(0)
+    beforeReadyRef.current = false
+    setBeforeLattice(null)
+    setBeforeStep(0)
     setSimState(generateStartingLattice(nx, ny))
 
     wasmModule._init_simulation()
@@ -940,14 +1094,35 @@ export default function SimPageClientView() {
     setWasStopped(false)
     setSimTerminated(false)
     setHistoryMode(false)
+    historyModeRef.current = false
+    setReplaying(false)
+    snapshotCountRef.current = 0
+    snapshotIndexRef.current = 0
     setSnapshotCount(0)
     setSnapshotIndex(0)
     setSnapshotStep(0)
     setStatsData([])
+    setIntercalation(null)
+    setIntercalationHistory([])
+    intercalationTimingRef.current = { at: -Infinity, cost: 0 }
     setStepsRan(0)
     setRunTime(0)
     setSelectedCell(null)
     setHasRunOnce(false)
+  }
+
+  // On-demand read (tab opened, Refresh pressed). Not throttled: the user
+  // asked for it.
+  const refreshIntercalation = () => {
+    if (!wasmModule || !hasRunOnce) return
+    const startedAt = performance.now()
+    const stats = readIntercalationStats(wasmModule, () =>
+      getWasmBuffer(wasmModule)
+    )
+    const cost = performance.now() - startedAt
+    intercalationTimingRef.current = { at: performance.now(), cost }
+    setIntercalationSlow(cost > INTERCALATION_SLOW_MS)
+    setIntercalation(stats)
   }
 
   // Returns false if the user cancels the reset.
@@ -975,29 +1150,45 @@ export default function SimPageClientView() {
     setGraphiteSpec(null)
   }
 
-  const [graphiteHeight, setGraphiteHeight] = useState("15")
+  const [graphiteHeight, setGraphiteHeight] = useState(
+    String(DEFAULT_GRAPHITE_HEIGHT)
+  )
   const [graphiteAngle, setGraphiteAngle] = useState<GraphiteAngle>("60")
 
   // Fixed graphite lattice of straight columns (see graphiteKeys). Replaces
   // any previous lattice (hand-drawn cells are kept) and resets the sim, so
   // the lattice always takes priority over whatever atoms were there.
-  const addGraphiteLattice = () => {
-    if (!confirmReset("Drawing the graphite lattice")) return
+  // Returns false when a running simulation is left in place.
+  const placeGraphiteLattice = (spec: GraphiteSpec) => {
+    if (!confirmReset("Drawing the graphite lattice")) return false
     const [nx, ny] = gridDimensions
-    const spec: GraphiteSpec = {
-      height: Math.max(1, Math.floor(Number(graphiteHeight) || 15)),
-      angle: graphiteAngle,
+    const fitted: GraphiteSpec = {
+      height: Math.max(1, Math.floor(spec.height) || DEFAULT_GRAPHITE_HEIGHT),
+      angle: spec.angle,
     }
     const base = currentCarbon()
     const next = new Set<string>(base.sites)
     for (const key of base.graphite) next.delete(key)
-    const nextGraphite = new Set<string>(graphiteKeys(nx, ny, spec))
+    const nextGraphite = new Set<string>(graphiteKeys(nx, ny, fitted))
     for (const key of nextGraphite) next.add(key)
 
     pushCarbonUndo()
     setCarbonSites(next)
     setGraphiteSites(nextGraphite)
-    setGraphiteSpec(spec)
+    setGraphiteSpec(fitted)
+    setGraphiteHeight(String(fitted.height))
+    setGraphiteAngle(fitted.angle)
+    return true
+  }
+
+  const addGraphiteLattice = () => {
+    placeGraphiteLattice({
+      height: Math.max(
+        1,
+        Math.floor(Number(graphiteHeight) || DEFAULT_GRAPHITE_HEIGHT)
+      ),
+      angle: graphiteAngle,
+    })
   }
 
   // Continue the current run for N more steps (after it finished or while
@@ -1029,24 +1220,75 @@ export default function SimPageClientView() {
     setSelectedCell({ x, y, state, coordination })
   }
 
-  const loadSnapshot = (idx: number) => {
-    if (!wasmModule) return
-    const clampedIdx = Math.max(0, Math.min(idx, snapshotCount - 1))
-    const ptr = wasmModule._get_snapshot_lattice(clampedIdx)
-    if (!ptr) return
+  const loadSnapshot = useCallback(
+    (idx: number, opts?: { keepReplay?: boolean }) => {
+      if (!wasmModule) return
+      const count = snapshotCountRef.current
+      if (count < 1) return
+      const clampedIdx = Math.max(0, Math.min(idx, count - 1))
+      const ptr = wasmModule._get_snapshot_lattice(clampedIdx)
+      if (!ptr) return
 
+      const buffer = getWasmBuffer(wasmModule)
+      if (!buffer) return
+
+      const [nx, ny] = gridDimensions
+      const view = new Int8Array(buffer, ptr, nx * ny)
+      setSimState(Array.from(view))
+      snapshotIndexRef.current = clampedIdx
+      setSnapshotIndex(clampedIdx)
+      setSnapshotStep(wasmModule._get_snapshot_step(clampedIdx))
+      historyModeRef.current = true
+      setHistoryMode(true)
+      if (!opts?.keepReplay) setReplaying(false)
+    },
+    [gridDimensions, wasmModule]
+  )
+
+  // Walk saved frames. This does not pause or resume the simulation itself.
+  useEffect(() => {
+    if (!replaying) return
+    const id = window.setInterval(() => {
+      const count = snapshotCountRef.current
+      const index = snapshotIndexRef.current
+      if (count < 2 || index >= count - 1) {
+        setReplaying(false)
+        return
+      }
+      loadSnapshot(index + 1, { keepReplay: true })
+    }, Math.round(REPLAY_BASE_MS / replaySpeed))
+    return () => window.clearInterval(id)
+  }, [loadSnapshot, replaying, replaySpeed])
+
+  const toggleReplay = () => {
+    if (replaying) {
+      setReplaying(false)
+      return
+    }
+    if (!wasmModule || snapshotCountRef.current < 2) return
+    loadSnapshot(0, { keepReplay: true })
+    setReplaying(true)
+  }
+
+  const toggleCompare = () => {
+    const next = !compareOn
+    compareOnRef.current = next
+    setCompareOn(next)
+    if (!next || !wasmModule || beforeReadyRef.current) return
     const buffer = getWasmBuffer(wasmModule)
     if (!buffer) return
-
-    const [nx, ny] = gridDimensions
-    const view = new Int8Array(buffer, ptr, nx * ny)
-    setSimState(Array.from(view))
-    setSnapshotIndex(clampedIdx)
-    setSnapshotStep(wasmModule._get_snapshot_step(clampedIdx))
-    setHistoryMode(true)
+    const nx = wasmModule._get_width()
+    const ny = wasmModule._get_height()
+    const first = copySnapshotLattice(wasmModule, buffer, 0, nx * ny)
+    if (!first) return
+    beforeReadyRef.current = true
+    setBeforeLattice(first)
+    setBeforeStep(wasmModule._get_snapshot_step(0))
   }
 
   const returnToLive = () => {
+    setReplaying(false)
+    historyModeRef.current = false
     setHistoryMode(false)
     setSimState(latestLiveStateRef.current)
   }
@@ -1072,6 +1314,16 @@ export default function SimPageClientView() {
         `${r.step},${r.time},${r.empty},${r.free},${r.deposited},${r.passivated},${r.substrate},${r.fill},${r.total_rate},${r.nu_p_used}`
     )
     downloadCSV(`lkmc-stats-step${stepsRan}.csv`, [header, ...rows])
+  }
+  const exportIntercalationCSV = () => {
+    if (intercalationHistory.length === 0) return
+    const rows = intercalationHistory.map(
+      (r) => `${r.step},${r.time},${r.intercalated},${r.plating}`
+    )
+    downloadCSV(`lkmc-intercalation-step${stepsRan}.csv`, [
+      "step,time,intercalated,plating",
+      ...rows,
+    ])
   }
   const exportLatticeCSV = () => {
     const [nx, ny] = gridDimensions
@@ -1218,7 +1470,6 @@ export default function SimPageClientView() {
     downloadCSV("lkmc-batch-results.csv", [header, ...rows])
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const PRESETS: Record<
     string,
     {
@@ -1229,9 +1480,6 @@ export default function SimPageClientView() {
       freeAttFreq: number
       depAttFreq: number
       passAttFreq: number
-      ePass: number
-      depassAttFreq: number
-      eDepass: number
     }
   > = {
     "Dense growth": {
@@ -1247,9 +1495,6 @@ export default function SimPageClientView() {
       // of exposed sites. Keep this near-negligible so dense growth stays
       // dominated by deposition.
       passAttFreq: 80,
-      ePass: 0.5,
-      depassAttFreq: 1e5,
-      eDepass: 0.7,
     },
     "Sparse / dendritic": {
       temp: 200,
@@ -1259,9 +1504,6 @@ export default function SimPageClientView() {
       freeAttFreq: 2e9,
       depAttFreq: 2e9,
       passAttFreq: 80,
-      ePass: 0.45,
-      depassAttFreq: 1e5,
-      eDepass: 0.65,
     },
     "SEI-heavy": {
       temp: 300,
@@ -1274,10 +1516,44 @@ export default function SimPageClientView() {
       // so this preset visibly contrasts with the other two -- this one
       // is supposed to look SEI-dominated.
       passAttFreq: 50000,
-      ePass: 0.2,
-      depassAttFreq: 1e6,
-      eDepass: 0.35,
     },
+    // Drop rate from the headless sweep where, after carbon −0.35 eV and a
+    // 0.30 eV gallery barrier, about 65–70% of Li stayed outside the
+    // galleries (24×16, column height 8, capacity 96). Other knobs stay at
+    // the page defaults. Needs lab check.
+    "Graphite plating": {
+      temp: 300,
+      dropRate: 10000,
+      bondedEnergy: -0.28,
+      atomSubstrate: -0.5,
+      freeAttFreq: 5e9,
+      depAttFreq: 5e9,
+      passAttFreq: 1000,
+    },
+  }
+
+  const applyPreset = (name: string) => {
+    const preset = PRESETS[name]
+    if (!preset) return
+    if (
+      name === "Graphite plating" &&
+      !placeGraphiteLattice({
+        height: DEFAULT_GRAPHITE_HEIGHT,
+        angle: "90",
+      })
+    ) {
+      return
+    }
+    setTemp(preset.temp)
+    setDropRate(preset.dropRate)
+    setBondedEnergy(preset.bondedEnergy)
+    setAtomSubstrate(preset.atomSubstrate)
+    setFreeAttFreq(preset.freeAttFreq)
+    setDepAttFreq(preset.depAttFreq)
+    setPassAttFreq(preset.passAttFreq)
+    if (name === "Graphite plating") {
+      setCarbonEnergy(DEFAULT_CARBON_ENERGY)
+    }
   }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -1460,6 +1736,8 @@ export default function SimPageClientView() {
                 setDepAttFreq={setDepAttFreq}
                 passAttFreq={passAttFreq}
                 setPassAttFreq={setPassAttFreq}
+                presetNames={Object.keys(PRESETS)}
+                applyPreset={applyPreset}
                 wasmModule={wasmModule}
                 isPaused={isPaused}
                 handleResumeSim={handleResumeSim}
@@ -1470,7 +1748,7 @@ export default function SimPageClientView() {
             </Reveal>
 
             <div className="order-1 flex min-h-0 flex-1 flex-col gap-4 lg:order-2">
-              <Reveal className="flex h-[68svh] min-h-100 flex-1 lg:h-1/2" delay={0.1}>
+              <Reveal className="flex h-[68svh] min-h-100 flex-1 lg:min-h-0" delay={0.1}>
                 <Card
                   ref={fullscreenRef}
                   className={cn(
@@ -1525,7 +1803,12 @@ export default function SimPageClientView() {
 
                           <div
                             ref={gridContainerRef}
-                            className="relative flex w-full flex-1 grow items-center justify-center overflow-hidden"
+                            className={cn(
+                              "relative flex min-h-0 w-full flex-1 grow overflow-hidden",
+                              compareOn
+                                ? "flex-col gap-2 sm:flex-row sm:gap-3"
+                                : "items-center justify-center"
+                            )}
                             style={
                               {
                                 touchAction: "manipulation",
@@ -1543,116 +1826,219 @@ export default function SimPageClientView() {
                             onDragStart={(e) => e.preventDefault()}
                             onPointerDown={(e) => e.preventDefault()}
                           >
+                            {compareOn && (
+                              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                                <p className="shrink-0 pb-1 text-center text-xs font-medium text-muted-foreground">
+                                  Before · step {beforeStep.toLocaleString()}
+                                </p>
+                                <div className="min-h-0 flex-1">
+                                  {beforeLattice ? (
+                                    <DisplayHexGrid
+                                      width={gridDimensions[0]}
+                                      height={gridDimensions[1]}
+                                      data={beforeLattice}
+                                    />
+                                  ) : (
+                                    <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
+                                      Waiting for the first saved frame
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                             <div
-                              ref={gridContentRef}
-                              className="h-full w-full grow"
-                            >
-                              <DisplayHexGrid
-                                width={gridDimensions[0]}
-                                height={gridDimensions[1]}
-                                data={simState}
-                                onCellClick={
-                                  historyMode
-                                    ? undefined
-                                    : drawingCarbon
-                                      ? (x: number, y: number) =>
-                                          toggleCarbonSite(x, y)
-                                      : (x: number, y: number) =>
-                                          inspectCell(x, y)
-                                }
-                              />
-                            </div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
                               className={cn(
-                                "absolute bottom-0 left-0 z-10 h-9 gap-1.5 rounded-2xl bg-card/80 backdrop-blur",
-                                justSaved && "border-success text-success"
+                                "relative min-h-0 min-w-0",
+                                compareOn ? "flex flex-1 flex-col" : "h-full w-full"
                               )}
-                              onClick={(e) => {
-                                saveSnapshot()
-                                e.currentTarget.blur()
-                              }}
-                              disabled={!hasRunOnce}
-                              title={
-                                hasRunOnce
-                                  ? "Save this lattice to your snapshot gallery"
-                                  : "Run the simulation first"
-                              }
                             >
-                              {justSaved ? <Check /> : <Camera />}
-                              {justSaved ? "Saved" : "Save snapshot"}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              className="absolute right-0 bottom-0 z-10 size-9 rounded-2xl bg-card/80 backdrop-blur"
-                              onClick={(e) => {
-                                toggleFullscreen()
-                                e.currentTarget.blur()
-                              }}
-                              aria-label={
-                                isFullscreen
-                                  ? "Exit fullscreen"
-                                  : "Enter fullscreen"
-                              }
-                              title={
-                                isFullscreen
-                                  ? "Exit fullscreen (Esc)"
-                                  : "Fullscreen"
-                              }
-                            >
-                              {isFullscreen ? <Minimize2 /> : <Maximize2 />}
-                            </Button>
+                              {compareOn && (
+                                <p className="shrink-0 pb-1 text-center text-xs font-medium text-muted-foreground">
+                                  {historyMode
+                                    ? `After · step ${snapshotStep.toLocaleString()}`
+                                    : "After · live"}
+                                </p>
+                              )}
+                              <div
+                                ref={gridContentRef}
+                                className={cn(
+                                  "min-h-0 w-full",
+                                  compareOn ? "flex-1" : "h-full grow"
+                                )}
+                              >
+                                <DisplayHexGrid
+                                  width={gridDimensions[0]}
+                                  height={gridDimensions[1]}
+                                  data={simState}
+                                  onCellClick={
+                                    historyMode
+                                      ? undefined
+                                      : drawingCarbon
+                                        ? (x: number, y: number) =>
+                                            toggleCarbonSite(x, y)
+                                        : (x: number, y: number) =>
+                                            inspectCell(x, y)
+                                  }
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className={cn(
+                                  "absolute bottom-0 left-0 z-10 h-9 gap-1.5 rounded-2xl bg-card/80 backdrop-blur",
+                                  justSaved && "border-success text-success"
+                                )}
+                                onClick={(e) => {
+                                  saveSnapshot()
+                                  e.currentTarget.blur()
+                                }}
+                                disabled={!hasRunOnce}
+                                title={
+                                  hasRunOnce
+                                    ? "Save this lattice to your snapshot gallery"
+                                    : "Run the simulation first"
+                                }
+                              >
+                                {justSaved ? <Check /> : <Camera />}
+                                {justSaved ? "Saved" : "Save snapshot"}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                className="absolute right-0 bottom-0 z-10 size-9 rounded-2xl bg-card/80 backdrop-blur"
+                                onClick={(e) => {
+                                  toggleFullscreen()
+                                  e.currentTarget.blur()
+                                }}
+                                aria-label={
+                                  isFullscreen
+                                    ? "Exit fullscreen"
+                                    : "Enter fullscreen"
+                                }
+                                title={
+                                  isFullscreen
+                                    ? "Exit fullscreen (Esc)"
+                                    : "Fullscreen"
+                                }
+                              >
+                                {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
                     <AtomColorKey isFullscreen={isFullscreen} carbonSpeciesColors={CARBON_SPECIES_COLORS} />
                   </div>
-                  <div
-                    className={
-                      "mt-2 flex h-8 w-full shrink-0 items-center gap-2 " +
-                      (!(snapshotCount > 1) && "pointer-events-none opacity-50")
-                    }
-                  >
-                    <Slider
-                      min={0}
-                      max={Math.max(0, snapshotCount - 1)}
-                      value={[
-                        historyMode
-                          ? snapshotIndex
-                          : Math.max(0, snapshotCount - 1),
-                      ]}
-                      onValueChange={(values) => loadSnapshot(values[0])}
-                      className="flex-1"
-                    />
-                    <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                      {historyMode
-                        ? `step ${snapshotStep.toLocaleString()}`
-                        : "live"}
-                    </span>
-                    {historyMode && (
+                  <div className="mt-2 flex w-full shrink-0 flex-wrap items-center gap-2">
+                    <div
+                      className={cn(
+                        "flex min-w-0 flex-1 flex-wrap items-center gap-2",
+                        snapshotCount < 2 && "pointer-events-none opacity-50"
+                      )}
+                    >
                       <Button
                         type="button"
-                        variant="outline"
+                        variant={replaying ? "default" : "outline"}
                         size="sm"
-                        className="h-9 rounded-full text-brand"
-                        onClick={returnToLive}
+                        className="h-8 rounded-full"
+                        onClick={toggleReplay}
+                        disabled={snapshotCount < 2}
+                        aria-label={replaying ? "Pause replay" : "Replay growth"}
+                        title={
+                          replaying
+                            ? "Pause replay"
+                            : "Replay saved frames from the start"
+                        }
                       >
-                        Back to Live
+                        {replaying ? <Pause /> : <Play />}
+                        {replaying ? "Pause" : "Replay"}
                       </Button>
-                    )}
+                      <div
+                        className="flex items-center gap-1"
+                        role="group"
+                        aria-label="Time-lapse speed"
+                      >
+                        {REPLAY_SPEEDS.map((speed) => (
+                          <Button
+                            key={speed}
+                            type="button"
+                            variant={replaySpeed === speed ? "default" : "outline"}
+                            size="xs"
+                            className="rounded-full px-2"
+                            aria-pressed={replaySpeed === speed}
+                            onClick={() => setReplaySpeed(speed)}
+                          >
+                            {speed}×
+                          </Button>
+                        ))}
+                      </div>
+                      <Slider
+                        min={0}
+                        max={Math.max(0, snapshotCount - 1)}
+                        value={[
+                          historyMode
+                            ? snapshotIndex
+                            : Math.max(0, snapshotCount - 1),
+                        ]}
+                        onValueChange={(values) => loadSnapshot(values[0])}
+                        aria-label="Dendrite growth timeline"
+                        className="min-w-32 flex-1"
+                      />
+                      <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                        {historyMode
+                          ? `frame ${snapshotIndex + 1}/${snapshotCount} · step ${snapshotStep.toLocaleString()}`
+                          : "live"}
+                      </span>
+                      {historyMode && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-full text-brand"
+                          onClick={returnToLive}
+                        >
+                          Back to Live
+                        </Button>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant={compareOn ? "default" : "outline"}
+                      size="sm"
+                      className="h-9 shrink-0 gap-1.5 rounded-full"
+                      aria-pressed={compareOn}
+                      disabled={!compareOn && !(snapshotCount > 1)}
+                      onClick={toggleCompare}
+                      title={
+                        compareOn || snapshotCount > 1
+                          ? "Show this run's first saved frame next to the current one"
+                          : "Run the simulation until it has saved more than one frame"
+                      }
+                    >
+                      <Columns2 className="h-4 w-4" />
+                      Before / after
+                    </Button>
                   </div>
                 </Card>
               </Reveal>
-              <Reveal className="flex h-[52svh] min-h-80 flex-1 lg:h-1/2" delay={0.2}>
+              <Reveal className="flex h-[52svh] min-h-80 flex-1 lg:min-h-0" delay={0.2}>
                 <Card className="flex min-h-0 flex-1 flex-col rounded-2xl p-4 backdrop-blur-xl">
-                  <Tabs defaultValue="atom-counts" className="h-full w-full">
-                    <TabsList className="max-w-full overflow-x-auto">
+                  <Tabs
+                    defaultValue="atom-counts"
+                    className="h-full w-full"
+                    onValueChange={(value) => {
+                      activeTabRef.current = value
+                      if (value === "intercalation") refreshIntercalation()
+                    }}
+                  >
+                    <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
                       <TabsTrigger value="atom-counts">Atom Counts</TabsTrigger>
+                      <TabsTrigger value="intercalation">
+                        Intercalation
+                      </TabsTrigger>
                       <TabsTrigger value="batch-run">Batch Run</TabsTrigger>
                       <TabsTrigger value="snapshots" className="gap-1.5">
                         Snapshots
@@ -1693,6 +2079,20 @@ export default function SimPageClientView() {
                           Export Lattice CSV
                         </Button>
                       </div>
+                    </TabsContent>
+                    <TabsContent
+                      value="intercalation"
+                      className="flex min-h-0 flex-1 flex-col pb-4"
+                    >
+                      <IntercalationPanel
+                        stats={intercalation}
+                        supported={supportsIntercalation(wasmModule)}
+                        hasRun={hasRunOnce}
+                        slow={intercalationSlow}
+                        onRefresh={refreshIntercalation}
+                        history={intercalationHistory}
+                        onExportHistory={exportIntercalationCSV}
+                      />
                     </TabsContent>
                     <TabsContent value="batch-run">
                       <div className="mb-4 flex shrink-0 items-center justify-between">

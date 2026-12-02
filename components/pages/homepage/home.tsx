@@ -314,6 +314,12 @@ export default function HomepageClientView() {
               Library
             </Link>
             <Link
+              href="/research"
+              className="transition-colors hover:text-foreground"
+            >
+              Research
+            </Link>
+            <Link
               href="/references"
               className="transition-colors hover:text-foreground"
             >

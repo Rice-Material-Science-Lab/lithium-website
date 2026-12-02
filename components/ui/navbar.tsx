@@ -178,6 +178,13 @@ function NewsPanel() {
               </a>
             ))}
           </div>
+          <Link
+            href="/research"
+            onClick={() => setOpen(false)}
+            className="block rounded-b-2xl border-t border-border px-5 py-3 text-xs font-medium text-foreground hover:bg-accent"
+          >
+            Dendrite research feed
+          </Link>
         </div>
       )}
     </div>
@@ -266,6 +273,7 @@ export default function Navbar() {
     { label: "Home", href: "/" },
     { label: "Simulator", href: "/sim" },
     { label: "Library", href: "/library" },
+    { label: "Research", href: "/research" },
     { label: "References", href: "/references" },
     { label: "About", href: "/about" },
   ]

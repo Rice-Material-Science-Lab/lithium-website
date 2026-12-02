@@ -70,6 +70,8 @@ export default function ParamsCard({
   setDepAttFreq,
   passAttFreq,
   setPassAttFreq,
+  presetNames,
+  applyPreset,
   wasmModule,
   isPaused,
   handleResumeSim,
@@ -93,6 +95,25 @@ export default function ParamsCard({
           </CardHeader>
 
           <div className="flex flex-col gap-4 overflow-y-auto px-2 py-4">
+            {Array.isArray(presetNames) && presetNames.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Label className="text-sm font-medium">Presets</Label>
+                <div className="flex flex-wrap gap-2">
+                  {presetNames.map((name: string) => (
+                    <Button
+                      key={name}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => applyPreset?.(name)}
+                    >
+                      {name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <Alert className="flex shrink-0 items-center justify-between overflow-hidden rounded-xl border-border p-3!">
               <div className="space-y-1">
                 <AlertTitle className="leading-none">
@@ -246,12 +267,17 @@ export default function ParamsCard({
                   <div
                     role="radiogroup"
                     aria-labelledby="graphite-angle-label"
-                    className="grid grid-cols-2 gap-1 rounded-full border border-border p-1"
+                    className="grid grid-cols-3 gap-1 rounded-full border border-border p-1"
                   >
                     {(
                       [
                         ["60", "60\u00b0", "Touching atoms along a lattice line"],
                         ["30", "30\u00b0", "Atoms one lattice step apart"],
+                        [
+                          "90",
+                          "90\u00b0",
+                          "Vertical stacks with empty columns between them (shows intercalation stats)",
+                        ],
                       ] as const
                     ).map(([value, label, hint]) => (
                       <button
@@ -660,8 +686,8 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="pass-att-freq-input"
-                        min={1e1}
-                        max={1e5}
+                        min={0}
+                        max={1e6}
                         step={1e2}
                         value={[passAttFreq]}
                         onValueChange={(val: number[]) =>

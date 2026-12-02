@@ -225,6 +225,20 @@ export default function HelpDialog({
                 growth regimes &mdash; a fast way to explore the model without
                 hand-tuning every slider.
               </p>
+              <p className="mt-2 text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Graphite plating
+                </span>{" "}
+                sets the drop rate to 10,000, the carbon bond to &minus;0.35 eV,
+                and places a vertical (90&deg;) graphite lattice 15 atoms tall.
+                Temperature, the lithium bond energies, and the attempt
+                frequencies stay at their page defaults. On a 24&times;16
+                lattice with columns 8 atoms tall (gallery capacity 96), that
+                carbon bond together with a 0.30 eV gallery barrier left about
+                65&ndash;70% of the lithium outside the galleries at this drop
+                rate, and the galleries were far from full. The barrier is part
+                of the simulation engine.
+              </p>
             </section>
 
             <section>
@@ -250,9 +264,17 @@ export default function HelpDialog({
                   state and coordination number.
                 </li>
                 <li>
-                  The slider beneath the grid scrubs through saved lattice
-                  snapshots &mdash; use &ldquo;Back to Live&rdquo; to return to
-                  the current step.
+                  The timeline beneath the grid scrubs saved lattice frames.
+                  Replay plays them in order; 4× and 16× are a faster
+                  time-lapse of that growth. Back to Live returns to the
+                  current step.
+                </li>
+                <li>
+                  <span className="font-medium text-foreground">
+                    Before / after
+                  </span>{" "}
+                  shows this run&apos;s first saved frame beside the frame on
+                  the slider, or beside the live frame.
                 </li>
                 <li>
                   Press{" "}
@@ -282,12 +304,58 @@ export default function HelpDialog({
                   Export Lattice CSV
                 </span>{" "}
                 for a snapshot of the current grid state as a grid of cell
-                codes.
+                codes. The Intercalation tab&apos;s{" "}
+                <span className="font-medium text-foreground">Export CSV</span>{" "}
+                saves intercalated and plating totals over time.
+              </p>
+            </section>
+
+            <section>
+              <h4 className="mb-2 font-semibold">Intercalation</h4>
+              <p className="text-muted-foreground">
+                Empty lattice columns right beside a carbon column are gap
+                columns. Li atoms in a gap column count as intercalated up to
+                the column&apos;s capacity (the height of the neighbouring
+                carbon); any above that count as plating. Carbon has to stand in
+                vertical columns for gaps to exist: use the 90&deg; graphite
+                lattice, or draw columns by hand.
               </p>
             </section>
           </div>
         </div>
+        <BuildInfo />
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Which simulator build this page runs (values baked in by next.config.ts).
+function BuildInfo() {
+  const version = process.env.LKMC_WASM_VERSION
+  const status = process.env.LKMC_WASM_PROVENANCE
+  const commit = process.env.LKMC_WASM_SOURCE_COMMIT
+  if (!version) return null
+  return (
+    <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+      Simulator build{" "}
+      <code className="font-mono" title="Content hash of lkmc-wasm.js + .wasm">
+        {version}
+      </code>
+      {commit && status === "verified" && (
+        <>
+          {" "}
+          from lithium-kmc{" "}
+          <a
+            className="font-mono underline underline-offset-2 hover:text-foreground"
+            href={`https://github.com/Rice-Material-Science-Lab/lithium-kmc/commit/${commit}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {commit.slice(0, 7)}
+          </a>
+        </>
+      )}
+      {status === "mismatch" && " (build record doesn't match these files)"}
+    </p>
   )
 }
