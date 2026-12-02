@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Bike, Car, Check, Laptop, Smartphone, X, type LucideIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 
 type Device = {
   id: string
@@ -107,7 +107,22 @@ const devices: Device[] = [
 export default function DeviceGuide() {
   const [active, setActive] = useState(devices[0].id)
   const reduced = useReducedMotion()
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const d = devices.find((x) => x.id === active)!
+
+  function onTabKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, id: string) {
+    const i = devices.findIndex((x) => x.id === id)
+    let next: Device | null = null
+    if (e.key === "ArrowRight") next = devices[(i + 1) % devices.length]
+    else if (e.key === "ArrowLeft")
+      next = devices[(i - 1 + devices.length) % devices.length]
+    else if (e.key === "Home") next = devices[0]
+    else if (e.key === "End") next = devices[devices.length - 1]
+    if (!next) return
+    e.preventDefault()
+    setActive(next.id)
+    tabRefs.current[next.id]?.focus()
+  }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-16px_rgb(0_0_0/0.18)] dark:shadow-none">
@@ -123,7 +138,7 @@ export default function DeviceGuide() {
         <div
           role="tablist"
           aria-label="Device type"
-          className="inline-flex w-full gap-1 overflow-x-auto rounded-full bg-background p-1 shadow-inner [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:w-auto"
+          className="scroll-fade-x inline-flex w-full gap-1 overflow-x-auto rounded-full bg-background p-1 shadow-inner lg:w-auto"
         >
           {devices.map((x) => {
             const selected = x.id === active
@@ -131,10 +146,16 @@ export default function DeviceGuide() {
             return (
               <button
                 key={x.id}
+                ref={(el) => {
+                  tabRefs.current[x.id] = el
+                }}
+                type="button"
                 role="tab"
                 id={`device-tab-${x.id}`}
                 aria-selected={selected}
                 aria-controls="device-panel"
+                tabIndex={selected ? 0 : -1}
+                onKeyDown={(e) => onTabKeyDown(e, x.id)}
                 onClick={() => setActive(x.id)}
                 className={cn(
                   "relative flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
@@ -149,7 +170,7 @@ export default function DeviceGuide() {
                     transition={{ type: "spring", stiffness: 400, damping: 34 }}
                   />
                 )}
-                <Icon className="relative h-4 w-4" />
+                <Icon className="relative h-4 w-4" aria-hidden />
                 <span className="relative">{x.label}</span>
               </button>
             )
@@ -167,10 +188,10 @@ export default function DeviceGuide() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={d.id}
-            initial={reduced ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduced ? undefined : { opacity: 0, y: -6, filter: "blur(4px)" }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10"
           >
             <div className="flex flex-col gap-5">

@@ -7,7 +7,7 @@ const DARK_SRC = "/videos/lithium-dendrites-dark.mp4"
 const videoClass =
   "col-start-1 row-start-1 transform-[rotateX(20deg)_rotateY(20deg)] perspective-[1000px] origin-center scale-[1.5]"
 
-export default function DendriteVideos() {
+export default function DendriteVideos({ paused = false }: { paused?: boolean }) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const isDark = resolvedTheme === "dark"
@@ -23,10 +23,21 @@ export default function DendriteVideos() {
   useEffect(() => {
     if (!mounted) return
 
+    const light = lightRef.current
+    const dark = darkRef.current
+    if (!light || !dark) return
+
+    if (paused) {
+      light.pause()
+      dark.pause()
+      return
+    }
+
     const sync = () => {
-      const active = isDark ? darkRef.current : lightRef.current
-      const inactive = isDark ? lightRef.current : darkRef.current
-      if (!active || !inactive) return
+      const active = isDark ? dark : light
+      const inactive = isDark ? light : dark
+
+      if (active.paused) active.play().catch(() => {})
 
       const duration = inactive.duration
       let target = active.currentTime
@@ -41,7 +52,7 @@ export default function DendriteVideos() {
     sync()
     const id = window.setInterval(sync, 250)
     return () => window.clearInterval(id)
-  }, [mounted, isDark])
+  }, [mounted, isDark, paused])
 
   if (!mounted) return null
 
@@ -49,7 +60,7 @@ export default function DendriteVideos() {
     <div className="pointer-events-none absolute inset-0 grid h-full w-full">
       <video
         ref={lightRef}
-        autoPlay
+        autoPlay={!paused}
         loop
         muted
         playsInline
@@ -61,7 +72,7 @@ export default function DendriteVideos() {
       </video>
       <video
         ref={darkRef}
-        autoPlay
+        autoPlay={!paused}
         loop
         muted
         playsInline

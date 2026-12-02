@@ -23,7 +23,10 @@ export default function ResearchPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-130 bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--card)_70%,transparent),transparent_70%)] dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--brand)_8%,transparent),transparent_70%)]"
       />
 
-      <main className="relative mx-auto max-w-3xl px-4 pt-28 pb-24 sm:px-6">
+      <main
+        id="main-content"
+        className="relative mx-auto max-w-3xl px-4 pt-28 pb-24 sm:px-6"
+      >
         <header className="max-w-2xl space-y-5">
           <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
             Sources

@@ -43,7 +43,7 @@ export default function DetectionSection() {
       </div>
       <Link
         href="/references"
-        className="group flex flex-col gap-3 rounded-2xl border border-dashed border-brand/30 bg-brand/5 p-5 transition-colors hover:border-brand/60 hover:bg-primary/10 sm:flex-row sm:items-center sm:justify-between"
+        className="group flex flex-col gap-3 rounded-2xl border border-dashed border-brand/30 bg-brand/5 p-5 transition-colors hover:border-brand/60 hover:bg-brand/10 sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
           <p className="text-sm font-semibold text-foreground">

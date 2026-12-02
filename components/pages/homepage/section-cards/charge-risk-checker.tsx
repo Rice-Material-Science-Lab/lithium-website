@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { motion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 import { useState } from "react"
 
 type Option<T extends string> = { id: T; label: string; points: number; advice?: string }
@@ -79,7 +79,7 @@ function Segmented<T extends string>({
                 "rounded-full border px-3.5 py-2.5 text-sm font-medium transition-all",
                 selected
                   ? "border-brand bg-brand text-brand-foreground shadow-sm"
-                  : "border-border bg-background text-foreground/80 hover:border-primary/40 hover:text-foreground"
+                  : "border-border bg-background text-foreground/80 hover:border-brand/40 hover:text-foreground"
               )}
             >
               {o.label}
@@ -92,6 +92,7 @@ function Segmented<T extends string>({
 }
 
 export default function ChargeRiskChecker() {
+  const reduced = useReducedMotion()
   const [temp, setTemp] = useState<Temp>("room")
   const [speed, setSpeed] = useState<Speed>("fast")
   const [level, setLevel] = useState<Level>("100")
@@ -113,7 +114,10 @@ export default function ChargeRiskChecker() {
         <Segmented label="Charge to" options={levels} value={level} onChange={setLevel} />
       </div>
 
-      <div className="flex flex-col justify-between rounded-2xl border border-border bg-muted/30 p-5">
+      <div
+        aria-live="polite"
+        className="flex flex-col justify-between rounded-2xl border border-border bg-muted/30 p-5"
+      >
         <div>
           <div className="flex items-baseline justify-between">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -121,8 +125,9 @@ export default function ChargeRiskChecker() {
             </p>
             <motion.p
               key={b.label}
-              initial={{ opacity: 0, y: 4 }}
+              initial={reduced ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
               className={cn("text-2xl font-bold", b.text)}
             >
               {b.label}
@@ -140,7 +145,11 @@ export default function ChargeRiskChecker() {
             <motion.div
               className={cn("h-full rounded-full", b.color)}
               animate={{ width: `${score}%` }}
-              transition={{ type: "spring", stiffness: 120, damping: 20 }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 140, damping: 22 }
+              }
             />
           </div>
           <div className="mt-4 min-h-24">
@@ -155,8 +164,9 @@ export default function ChargeRiskChecker() {
                 {advice.map((a) => (
                   <motion.li
                     key={a}
-                    initial={{ opacity: 0, x: -6 }}
+                    initial={reduced ? false : { opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.2 }}
                     className="flex gap-2 text-sm leading-relaxed text-foreground/85"
                   >
                     <span aria-hidden className={cn("mt-2 h-1.5 w-1.5 shrink-0 rounded-full", b.color)} />

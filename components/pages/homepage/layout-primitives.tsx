@@ -20,10 +20,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : { opacity: 0, y: 24, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "0px 0px -80px 0px" }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      initial={reduced ? false : { opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -60px 0px" }}
+      transition={{ duration: 0.42, delay, ease: [0.23, 1, 0.32, 1] }}
     >
       {children}
     </motion.div>
@@ -141,9 +141,14 @@ export function FeatureCard({
   linkLabel?: string
 }) {
   const cardClass = cn(
-    "group relative flex gap-4 rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.35)]",
-    tone === "danger" &&
-      "hover:border-destructive/40 dark:hover:border-destructive/40",
+    "group relative flex gap-4 rounded-2xl border border-border bg-card p-5 transition-colors duration-200",
+    href &&
+      "transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.35)]",
+    !href &&
+      (tone === "danger"
+        ? "hover:border-destructive/35"
+        : "hover:border-brand/30"),
+    href && tone === "danger" && "hover:border-destructive/40",
     className
   )
   const inner = (

@@ -107,7 +107,7 @@ const rows: { label: string; render: (a: Anode) => ReactNode }[] = [
 function ValueCell({ value, note }: { value: string; note: string }) {
   return (
     <div>
-      <p className="text-foreground/90">{value}</p>
+      <p className="text-foreground/90 tabular-nums">{value}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
     </div>
   )
@@ -134,7 +134,7 @@ export default function ChemistryComparison() {
                 "rounded-full border px-3 py-2.5 text-sm font-medium transition-all",
                 selected
                   ? "border-brand bg-brand text-brand-foreground"
-                  : "border-border bg-background text-foreground/80 hover:border-primary/40 hover:text-foreground"
+                  : "border-border bg-background text-foreground/80 hover:border-brand/40 hover:text-foreground"
               )}
             >
               {a.material}
@@ -142,11 +142,23 @@ export default function ChemistryComparison() {
           )
         })}
       </div>
-      <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-        <table className="w-full border-collapse text-sm min-w-160 lg:min-w-0">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-labelledby="anode-comparison-caption"
+        className="scroll-fade-x -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0"
+      >
+        <table className="w-full min-w-160 border-separate border-spacing-0 text-sm lg:min-w-0">
+          <caption id="anode-comparison-caption" className="sr-only">
+            Comparison of anode materials by dendrite growth risk, energy
+            density, thermal stability, cycle life, and common uses
+          </caption>
           <thead>
-            <tr className="border-b border-border text-left">
-              <th className="w-36 py-3 pr-4 font-semibold text-foreground/70">
+            <tr className="text-left">
+              <th
+                scope="col"
+                className="sticky left-0 z-10 w-36 border-b border-border bg-card py-3 pr-4 font-semibold text-foreground/70"
+              >
                 <span className="sr-only">Property</span>
               </th>
               {anodes.map((a) => (
@@ -154,8 +166,8 @@ export default function ChemistryComparison() {
                   key={a.material}
                   scope="col"
                   className={cn(
-                    "rounded-t-xl px-3 py-3 font-semibold text-foreground transition-all duration-300",
-                    focus === a.material && "bg-primary/8 dark:bg-brand/10",
+                    "rounded-t-xl border-b border-border px-3 py-3 font-semibold text-balance text-foreground transition-all duration-200",
+                    focus === a.material && "bg-brand/10",
                     focus && focus !== a.material && "opacity-40"
                   )}
                 >
@@ -166,17 +178,26 @@ export default function ChemistryComparison() {
           </thead>
           <tbody>
             {rows.map((row, ri) => (
-              <tr key={row.label} className="border-b border-border/60 align-top last:border-0">
-                <th scope="row" className="py-3 pr-4 text-left font-medium text-muted-foreground">
+              <tr key={row.label} className="align-top">
+                <th
+                  scope="row"
+                  className={cn(
+                    "sticky left-0 z-10 bg-card py-3 pr-4 text-left font-medium text-muted-foreground",
+                    ri < rows.length - 1 && "border-b border-border/60"
+                  )}
+                >
                   {row.label}
                 </th>
                 {anodes.map((a) => (
                   <td
                     key={a.material}
                     className={cn(
-                      "px-3 py-3 transition-all duration-300",
-                      focus === a.material && "bg-primary/8 dark:bg-brand/10",
-                      focus === a.material && ri === rows.length - 1 && "rounded-b-xl",
+                      "px-3 py-3 transition-all duration-200",
+                      ri < rows.length - 1 && "border-b border-border/60",
+                      focus === a.material && "bg-brand/10",
+                      focus === a.material &&
+                        ri === rows.length - 1 &&
+                        "rounded-b-xl",
                       focus && focus !== a.material && "opacity-40"
                     )}
                   >

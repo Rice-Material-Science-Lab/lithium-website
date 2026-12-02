@@ -588,14 +588,14 @@ function Closing() {
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               href="/sim"
-              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary-foreground px-6 text-sm font-semibold text-primary shadow-lg transition-transform hover:-translate-y-0.5"
+              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary-foreground px-6 text-sm font-semibold text-primary shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-primary-foreground"
             >
-              Open the simulation
+              Open the simulator
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="/references"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-primary-foreground/30 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-primary-foreground/30 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground"
             >
               Browse our sources
             </Link>
@@ -615,7 +615,10 @@ export default function AboutClientView() {
         className="pointer-events-none absolute inset-x-0 top-0 h-160 bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--card)_75%,transparent),transparent_70%)] dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--brand)_9%,transparent),transparent_70%)]"
       />
 
-      <main className="relative mx-auto max-w-6xl space-y-24 px-4 pt-32 pb-24 sm:space-y-32 sm:px-6 sm:pt-36">
+      <main
+        id="main-content"
+        className="relative mx-auto max-w-6xl space-y-24 px-4 pt-32 pb-24 sm:space-y-32 sm:px-6 sm:pt-36"
+      >
         <Reveal>
           <header className="max-w-3xl space-y-6">
             <Eyebrow>About the team</Eyebrow>

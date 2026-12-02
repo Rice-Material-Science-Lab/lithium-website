@@ -1660,7 +1660,10 @@ export default function SimPageClientView() {
 
   return (
     <>
-      <div className="relative flex h-full w-full flex-col overflow-x-hidden overflow-y-auto lg:overflow-hidden">
+      <main
+        id="main-content"
+        className="relative flex h-dvh w-full flex-col overflow-x-hidden overflow-y-auto lg:overflow-hidden"
+      >
         <div className="relative z-10 flex h-auto w-full flex-col p-3 pt-28 sm:p-5 sm:pt-32 lg:h-full lg:overflow-hidden lg:p-5">
           <div className="flex shrink-0 items-center gap-3 px-4 pb-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand">
@@ -1781,18 +1784,21 @@ export default function SimPageClientView() {
                                       : "Stopped"}
                               </span>
                             </div>
-                            <h3 className="text-center text-sm font-medium text-muted-foreground">
+                            <h3 className="text-center text-sm font-medium text-muted-foreground tabular-nums">
                               After {stepsRan.toLocaleString()} steps and{" "}
                               {runTime.toFixed(2)} seconds
                             </h3>
 
-                            {selectedCell &&
-                              `Cell (${selectedCell.x}, ${selectedCell.y}): 
-                        ${CELL_STATE_LABELS[selectedCell.state] ?? "Unknown"}
-                        ${
-                          selectedCell.coordination >= 0 &&
-                          ` · coordination ${selectedCell.coordination}`
-                        }`}
+                            {selectedCell && (
+                              <span className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
+                                ({selectedCell.x}, {selectedCell.y}):{" "}
+                                {CELL_STATE_LABELS[selectedCell.state] ??
+                                  "Unknown"}
+                                {selectedCell.coordination >= 0
+                                  ? ` · coord ${selectedCell.coordination}`
+                                  : ""}
+                              </span>
+                            )}
                           </div>
 
                           <div
@@ -1981,7 +1987,7 @@ export default function SimPageClientView() {
                         aria-label="Dendrite growth timeline"
                         className="min-w-32 flex-1"
                       />
-                      <span className="text-xs whitespace-nowrap text-muted-foreground">
+                      <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {historyMode
                           ? `frame ${snapshotIndex + 1}/${snapshotCount} · step ${snapshotStep.toLocaleString()}`
                           : "live"}
@@ -1991,7 +1997,7 @@ export default function SimPageClientView() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 rounded-full text-primary"
+                          className="h-8 rounded-full text-brand"
                           onClick={returnToLive}
                         >
                           Back to Live
@@ -2102,7 +2108,7 @@ export default function SimPageClientView() {
                             }
                           >
                             <SelectTrigger className="rounded-xl px-2 py-1 text-sm">
-                              <SelectValue placeholder="Theme" />
+                              <SelectValue placeholder="Parameter" />
                             </SelectTrigger>
 
                             <SelectContent>
@@ -2173,32 +2179,40 @@ export default function SimPageClientView() {
                         )}
                       </div>
                       {batchResults.length > 0 && (
-                        <div className="mt-2 max-h-40 shrink-0 overflow-auto rounded-xl border border-border">
-                          <table className="w-full text-xs">
-                            <thead className="sticky top-0 bg-primary/30">
+                        <div
+                          tabIndex={0}
+                          role="region"
+                          aria-label="Batch run results"
+                          className="mt-2 max-h-40 shrink-0 overflow-auto rounded-xl border border-border"
+                        >
+                          <table className="w-full text-xs tabular-nums">
+                            <caption className="sr-only">
+                              Batch simulation sweep results
+                            </caption>
+                            <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm">
                               <tr>
-                                <th className="p-1 text-left">#</th>
-                                <th className="p-1 text-left">T</th>
-                                <th className="p-1 text-left">d0</th>
-                                <th className="p-1 text-left">Fill %</th>
-                                <th className="p-1 text-left">Passivated</th>
-                                <th className="p-1 text-left">Jammed</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">#</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">T</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">d0</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Fill %</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Passivated</th>
+                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Jammed</th>
                               </tr>
                             </thead>
                             <tbody>
                               {batchResults.map((r) => (
                                 <tr
                                   key={r.index}
-                                  className="border-t border-border hover:bg-primary/5 dark:border-border dark:hover:bg-primary/5"
+                                  className="border-t border-border hover:bg-brand/8"
                                 >
-                                  <td className="p-1">{r.index}</td>
-                                  <td className="p-1">{r.T}</td>
-                                  <td className="p-1">{r.d0}</td>
-                                  <td className="p-1">
+                                  <td className="px-2 py-1.5">{r.index}</td>
+                                  <td className="px-2 py-1.5">{r.T}</td>
+                                  <td className="px-2 py-1.5">{r.d0}</td>
+                                  <td className="px-2 py-1.5">
                                     {r.fill_pct?.toFixed(1)}
                                   </td>
-                                  <td className="p-1">{r.passivated}</td>
-                                  <td className="p-1">
+                                  <td className="px-2 py-1.5">{r.passivated}</td>
+                                  <td className="px-2 py-1.5">
                                     {r.terminated ? "yes" : "no"}
                                   </td>
                                 </tr>
@@ -2225,7 +2239,7 @@ export default function SimPageClientView() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
       <HelpDialog helpOpen={helpOpen} setHelpOpen={setHelpOpen} />
     </>

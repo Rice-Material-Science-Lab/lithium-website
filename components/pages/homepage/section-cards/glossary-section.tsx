@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Search, X } from "lucide-react"
 import { useMemo, useState } from "react"
 
@@ -68,6 +68,7 @@ function highlight(text: string, query: string) {
 }
 
 export default function GlossarySection() {
+  const reduced = useReducedMotion()
   const [query, setQuery] = useState("")
   const q = query.trim()
 
@@ -91,7 +92,7 @@ export default function GlossarySection() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search terms, e.g. separator"
           aria-label="Search the glossary"
-          className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-10 text-sm text-foreground shadow-sm transition-colors outline-none placeholder:text-muted-foreground focus:border-primary/50 focus:ring-4 focus:ring-primary/10 [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-10 text-sm text-foreground shadow-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/20 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
@@ -109,16 +110,19 @@ export default function GlossarySection() {
         {results.length} {results.length === 1 ? "term" : "terms"} found
       </p>
 
-      <motion.dl layout className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.dl
+        layout={!reduced}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <AnimatePresence mode="popLayout">
           {results.map((g) => (
             <motion.div
-              layout
+              layout={!reduced}
               key={g.term}
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={reduced ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.2 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+              transition={{ duration: reduced ? 0 : 0.18 }}
               className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand/40"
             >
               <dt className="text-sm font-bold text-foreground">

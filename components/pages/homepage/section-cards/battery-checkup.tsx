@@ -241,7 +241,15 @@ function band(score: number) {
   return { label: "Room to improve", text: "text-caution", stroke: "stroke-caution" }
 }
 
-function ScoreRing({ score, stroke }: { score: number; stroke: string }) {
+function ScoreRing({
+  score,
+  stroke,
+  reduced,
+}: {
+  score: number
+  stroke: string
+  reduced: boolean
+}) {
   const r = 34
   const c = 2 * Math.PI * r
   return (
@@ -256,9 +264,9 @@ function ScoreRing({ score, stroke }: { score: number; stroke: string }) {
         strokeLinecap="round"
         className={stroke}
         strokeDasharray={c}
-        initial={{ strokeDashoffset: c }}
+        initial={reduced ? false : { strokeDashoffset: c }}
         animate={{ strokeDashoffset: c * (1 - score / 100) }}
-        transition={{ type: "spring", stiffness: 90, damping: 20 }}
+        transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 110, damping: 22 }}
       />
     </svg>
   )
@@ -388,10 +396,10 @@ export default function BatteryCheckup() {
   const fade = reduced
     ? {}
     : {
-        initial: { opacity: 0, y: 8, filter: "blur(4px)" },
-        animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-        exit: { opacity: 0, y: -6, filter: "blur(4px)" },
-        transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const },
+        initial: { opacity: 0, y: 6 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -4 },
+        transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] as const },
       }
 
   return (
@@ -542,7 +550,7 @@ export default function BatteryCheckup() {
           <div className="flex flex-col rounded-2xl border border-border bg-muted/30 p-5" aria-live="polite">
             <div className="flex items-center gap-4">
               <div className="relative">
-                <ScoreRing score={score} stroke={b.stroke} />
+                <ScoreRing score={score} stroke={b.stroke} reduced={Boolean(reduced)} />
                 <span className="absolute inset-0 flex items-center justify-center font-heading text-xl font-bold text-foreground tabular-nums">
                   {score}
                 </span>

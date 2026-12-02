@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowRight } from "lucide-react"
+import { useState } from "react"
+import { ArrowDown, ArrowRight, Pause, Play } from "lucide-react"
 import { useReducedMotion, motion } from "motion/react"
 import DendriteVideos from "./dendrite-videos"
 import { Eyebrow } from "../layout-primitives"
@@ -10,16 +11,19 @@ const HERO_MASK =
 
 export default function Hero() {
   const reduced = useReducedMotion()
+  const [userPaused, setUserPaused] = useState<boolean | null>(null)
+  const videoPaused = userPaused ?? Boolean(reduced)
+
   const rise = (delay: number) =>
     reduced
       ? {}
       : {
-          initial: { opacity: 0, y: 20 },
+          initial: { opacity: 0, y: 14 },
           animate: { opacity: 1, y: 0 },
           transition: {
-            duration: 0.8,
+            duration: 0.55,
             delay,
-            ease: [0.22, 1, 0.36, 1] as const,
+            ease: [0.23, 1, 0.32, 1] as const,
           },
         }
 
@@ -35,23 +39,12 @@ export default function Hero() {
           WebkitMaskComposite: "source-in",
         }}
       >
-        {/* <HexagonPattern
-          gap={10}
-          radius={30}
-          color={isDark ? "oklch(1 0 0 / 10%)" : "#727272"}
-          className={cn(
-            "absolute inset-0",
-            "origin-center scale-[1.5]",
-            "transform-[rotateX(20deg)_rotateY(20deg)] perspective-[1000px]"
-          )}
-          colored={30}
-        /> */}
-        <DendriteVideos />
+        <DendriteVideos paused={videoPaused} />
       </div>
-      {/* soft wash so the text always has contrast over the hexagons */}
+      {/* soft wash so text always maintains high contrast over the video */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-linear-to-r from-background via-background/70 to-transparent"
+        className="absolute inset-0 bg-linear-to-r from-background via-background/75 to-transparent"
       />
       <div
         aria-hidden
@@ -61,11 +54,14 @@ export default function Hero() {
       <div className="relative z-10 flex h-full items-center px-6 pt-20 sm:px-20">
         <div className="flex max-w-3xl flex-col gap-6">
           <motion.div {...rise(0)}>
-            <Eyebrow>In collaboration with Rice University · Mesoscale Materials Science Group</Eyebrow>
+            <Eyebrow>
+              In collaboration with Rice University · Mesoscale Materials
+              Science Group
+            </Eyebrow>
           </motion.div>
           <motion.h1
-            {...rise(0.1)}
-            className="relative text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl md:text-7xl"
+            {...rise(0.08)}
+            className="relative text-5xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl md:text-7xl"
           >
             Solving{" "}
             <Highlighter action="underline" color="var(--color-destructive)">
@@ -73,41 +69,62 @@ export default function Hero() {
             </Highlighter>
           </motion.h1>
           <motion.p
-            {...rise(0.2)}
+            {...rise(0.16)}
             className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl"
           >
             An interactive guide to why lithium-ion batteries fail, what grows
             inside them, and how researchers are working to stop it.
           </motion.p>
           <motion.div
-            {...rise(0.3)}
+            {...rise(0.24)}
             className="flex flex-wrap items-center gap-3"
           >
             <a
               href="#basics"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30 active:scale-98"
             >
               Start learning
-              <ArrowDown className="h-4 w-4" />
+              <ArrowDown className="h-4 w-4" aria-hidden />
             </a>
             <Link
               href="/sim"
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/80 px-6 text-sm font-semibold text-foreground backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-card"
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-sm font-semibold text-foreground backdrop-blur transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:bg-card active:scale-98"
             >
               Open the simulator
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </motion.div>
         </div>
       </div>
 
+      <button
+        type="button"
+        onClick={() => setUserPaused((p) => !(p ?? Boolean(reduced)))}
+        aria-label={
+          videoPaused ? "Play background simulation video" : "Pause background simulation video"
+        }
+        className="absolute right-6 bottom-6 z-10 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 text-xs font-medium text-muted-foreground backdrop-blur transition-colors hover:border-brand/40 hover:text-foreground sm:right-8 sm:bottom-8"
+      >
+        {videoPaused ? (
+          <>
+            <Play className="h-3.5 w-3.5" aria-hidden />
+            Play background
+          </>
+        ) : (
+          <>
+            <Pause className="h-3.5 w-3.5" aria-hidden />
+            Pause background
+          </>
+        )}
+      </button>
+
       <motion.a
         href="#basics"
         aria-label="Scroll to content"
-        className="absolute bottom-8 left-1/2 z-10 flex h-10 w-6 -translate-x-1/2 justify-center rounded-full border-2 border-foreground/25 pt-2"
-        initial={{ opacity: 0 }}
+        className="absolute bottom-8 left-1/2 z-10 hidden h-10 w-6 -translate-x-1/2 justify-center rounded-full border-2 border-foreground/25 pt-2 sm:flex"
+        initial={reduced ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
+        transition={{ delay: 0.6 }}
       >
         <motion.span
           className="h-2 w-1 rounded-full bg-foreground/50"

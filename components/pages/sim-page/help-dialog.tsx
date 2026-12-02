@@ -28,7 +28,7 @@ export default function HelpDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="-mx-4 no-scrollbar max-h-[50vh] overflow-y-auto px-4">
+        <div className="-mx-4 max-h-[50vh] overflow-y-auto px-4">
           <div className="flex flex-col gap-6 text-sm">
             <section>
               <h4 className="mb-2 font-semibold">Overview</h4>
@@ -256,7 +256,9 @@ export default function HelpDialog({
             <section>
               <h4 className="mb-2 font-semibold">Grid controls</h4>
               <ul className="flex flex-col gap-2 text-muted-foreground">
-                <li>Click-drag the lattice to pan; to adjust scale.</li>
+                <li>
+                  Click-drag the lattice to pan; scroll to adjust scale.
+                </li>
                 <li>
                   Click any cell (outside of Draw Carbon mode) to inspect its
                   state and coordination number.

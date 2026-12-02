@@ -4,8 +4,8 @@ import { useState, useRef, useEffect, useCallback } from "react"
 import Link from "next/link"
 import RiceLogo from "@/components/ui/rice-logo"
 import { usePathname } from "next/navigation"
-import { motion, useReducedMotion } from "framer-motion"
-import { Newspaper, ChevronDown, Menu, X } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
+import { Newspaper, ChevronDown, Menu, X, RefreshCw } from "lucide-react"
 import { Button } from "./button"
 import { cn } from "@/lib/utils"
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler"
@@ -22,7 +22,8 @@ interface NewsItem {
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr)
   if (isNaN(date.getTime())) return ""
-  const diff = Math.floor((Date.now() - date.getTime()) / 1000)
+  const diff = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000))
+  if (diff < 60) return "just now"
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   return `${Math.floor(diff / 86400)}d ago`
@@ -32,27 +33,39 @@ function NewsPanel() {
   const [open, setOpen] = useState(false)
   const [news, setNews] = useState<NewsItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (!open) return
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false)
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false)
+    }
     document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [])
+    window.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [open])
 
   const fetchNews = useCallback(async () => {
     setLoading(true)
+    setError(null)
     try {
       const res = await fetch("/api/news")
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
-      setNews(data)
+      setNews(Array.isArray(data) ? data : [])
       setLastUpdated(new Date())
     } catch {
+      setError("Could not load recent headlines right now.")
     } finally {
       setLoading(false)
     }
@@ -74,25 +87,43 @@ function NewsPanel() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className={`hover:bg-primary-foreground/10 ${open ? "text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"}`}
+        className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/75 hover:text-primary-foreground"}`}
         onClick={handleOpen}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label="Recent news"
       >
         <Newspaper className="h-5 w-5" />
       </Button>
 
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-3 flex max-h-130 w-96 max-w-[calc(100vw-1.5rem)] flex-col rounded-2xl border border-border bg-card text-card-foreground">
-          <div className="px-5 pt-5 pb-3">
-            <p className="text-base font-bold text-foreground">Recent News</p>
-            {lastUpdated && (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Updated {timeAgo(lastUpdated.toISOString())}
+        <div
+          role="dialog"
+          aria-label="Recent news"
+          className="absolute top-full right-0 z-50 mt-3 flex max-h-130 w-96 max-w-[calc(100vw-1.5rem)] flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-[0_24px_64px_-20px_rgb(0_0_0/0.35)]"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-border px-5 pt-4 pb-3">
+            <div>
+              <p className="font-heading text-base font-bold text-foreground">
+                Recent News
               </p>
-            )}
+              {lastUpdated && (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Updated {timeAgo(lastUpdated.toISOString())}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close news"
+              className="-mt-1 -mr-2 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
+          <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
             {loading &&
               news.length === 0 &&
               Array.from({ length: 5 }).map((_, i) => (
@@ -106,7 +137,21 @@ function NewsPanel() {
                 </div>
               ))}
 
-            {!loading && news.length === 0 && (
+            {error && news.length === 0 && (
+              <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm">
+                <p className="text-foreground">{error}</p>
+                <button
+                  type="button"
+                  onClick={fetchNews}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {!loading && !error && news.length === 0 && (
               <p className="px-2 py-4 text-sm text-muted-foreground">
                 No news found.
               </p>
@@ -270,16 +315,19 @@ export default function Navbar() {
           isHomePage ? "fixed" : "absolute"
         )}
       >
-        <nav className="z-10 flex w-full items-center justify-between bg-primary px-4 py-3 text-primary-foreground shadow-md lg:px-8 lg:py-4 dark:shadow-[0_6px_24px_--theme(--color-foreground/6%)]">
+        <nav
+          aria-label="Primary"
+          className="z-10 flex w-full items-center justify-between bg-primary px-4 py-3 text-primary-foreground shadow-md lg:px-8 lg:py-4 dark:shadow-[0_6px_24px_--theme(--color-foreground/6%)]"
+        >
           <div className="flex min-w-0 items-center gap-4">
             <a
               href="https://www.rice.edu"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="In collaboration with Rice University"
-              className="hidden shrink-0 flex-col gap-0.5 text-primary-foreground transition-opacity hover:opacity-80 sm:flex"
+              className="hidden shrink-0 flex-col gap-0.5 rounded-md text-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-primary-foreground sm:flex"
             >
-              <span className="text-[10px] leading-none font-medium tracking-wide text-primary-foreground/70">
+              <span className="text-[10px] leading-none font-medium tracking-wide text-primary-foreground/75">
                 In collaboration with
               </span>
               <RiceLogo />
@@ -288,11 +336,14 @@ export default function Navbar() {
               aria-hidden
               className="hidden h-9 w-px bg-primary-foreground/25 sm:block"
             />
-            <Link href="/" className="flex min-w-0 flex-col leading-tight">
+            <Link
+              href="/"
+              className="flex min-w-0 flex-col rounded-md leading-tight focus-visible:outline-primary-foreground"
+            >
               <span className="font-heading text-xl font-bold tracking-tight sm:text-2xl">
                 Battery Dendrites
               </span>
-              <span className="hidden text-xs font-medium text-primary-foreground/70 sm:block">
+              <span className="hidden text-xs font-medium text-primary-foreground/75 sm:block">
                 An educational resource
               </span>
             </Link>
@@ -309,11 +360,16 @@ export default function Navbar() {
                     variant="link"
                     className={
                       isActive
-                        ? "font-bold text-primary-foreground underline underline-offset-4"
-                        : "text-primary-foreground/70 hover:text-primary-foreground hover:underline"
+                        ? "font-bold text-primary-foreground underline underline-offset-4 focus-visible:outline-primary-foreground"
+                        : "text-primary-foreground/75 hover:text-primary-foreground hover:underline focus-visible:outline-primary-foreground"
                     }
                   >
-                    <Link href={link.href}>{link.label}</Link>
+                    <Link
+                      href={link.href}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {link.label}
+                    </Link>
                   </Button>
                 )
               })}
@@ -325,10 +381,11 @@ export default function Navbar() {
                 onThemeChange={setTheme}
                 variant={"hexagon"}
                 duration={600}
+                className="flex size-8 items-center justify-center rounded-full text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:outline-primary-foreground [&_svg]:h-5 [&_svg]:w-5"
               />
             )}
 
-            <div className="hidden items-center gap-6 lg:flex">
+            <div className="hidden items-center gap-4 lg:flex">
               <NewsPanel />
               <ChatPanel />
             </div>
@@ -339,7 +396,7 @@ export default function Navbar() {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground transition-colors hover:bg-primary-foreground/10 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground lg:hidden"
             >
               {menuOpen ? (
                 <X className="h-5 w-5" />
@@ -397,10 +454,11 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setNavbarOpen((prev) => !prev)}
+            aria-expanded={navBarOpen}
             aria-label={
               navBarOpen ? "Collapse navigation" : "Expand navigation"
             }
-            className="mr-10 flex h-10 w-fit cursor-pointer items-center justify-center rounded-b-2xl bg-primary p-2 focus:outline-none"
+            className="mr-10 flex h-10 w-fit cursor-pointer items-center justify-center rounded-b-2xl bg-primary p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ChevronDown
               className={`relative z-130 h-6 w-6 text-primary-foreground transition-transform duration-300 ${
