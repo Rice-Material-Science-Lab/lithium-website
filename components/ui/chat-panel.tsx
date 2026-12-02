@@ -28,7 +28,7 @@ export default function ChatPanel() {
   const panelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const { messages, sendMessage, status } = useChat()
+  const { messages, sendMessage, status, error, regenerate } = useChat()
   const busy = status === "streaming" || status === "submitted"
   const busyRef = useRef(busy)
   useEffect(() => {
@@ -36,14 +36,25 @@ export default function ChatPanel() {
   }, [busy])
 
   useEffect(() => {
+    if (!open) return
     function handleClickOutside(e: MouseEvent) {
       const t = e.target as Node
       if (ref.current?.contains(t) || panelRef.current?.contains(t)) return
       if (!floating) setOpen(false)
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false)
+        setFloating(false)
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [floating])
+    window.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [open, floating])
 
   useEffect(() => {
     function handleAsk(e: Event) {
@@ -155,6 +166,24 @@ export default function ChatPanel() {
                   </p>
                 </MessageScrollerItem>
               )}
+
+              {error && (
+                <MessageScrollerItem>
+                  <div
+                    role="alert"
+                    className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-foreground"
+                  >
+                    <p>Something went wrong answering that question.</p>
+                    <button
+                      type="button"
+                      onClick={() => regenerate()}
+                      className="font-semibold text-brand underline-offset-4 hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                </MessageScrollerItem>
+              )}
             </MessageScrollerContent>
           </MessageScrollerViewport>
         </MessageScroller>
@@ -174,11 +203,13 @@ export default function ChatPanel() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a question…"
+          aria-label="Ask a question"
           className="h-9"
         />
         <Button
           type="submit"
           size="icon-sm"
+          aria-label="Send message"
           className="size-9"
           disabled={!input.trim() || busy}
         >
@@ -194,12 +225,14 @@ export default function ChatPanel() {
         <Button
           variant="ghost"
           size="icon-sm"
-          className={`hover:bg-primary-foreground/10 ${open ? "text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"}`}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/75 hover:text-primary-foreground"}`}
           onClick={() => {
             setFloating(false)
             setOpen((prev) => !(prev && !floating))
           }}
-          aria-label="Open chat assistant"
+          aria-label="Ask the Lab chat"
         >
           <MessageSquare className="h-5 w-5" />
         </Button>

@@ -4,7 +4,9 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react"
 import {
@@ -19,7 +21,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Reveal } from "./homepage/layout-primitives"
+import { Eyebrow, Reveal } from "./homepage/layout-primitives"
 
 type ClipKind = "simulation" | "experimental"
 type ClipCategory = "simulation" | "microscopy" | "failure"
@@ -524,35 +526,38 @@ function KindBadge({
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur ${
         kind === "simulation"
-          ? "bg-background/90 text-primary ring-1 ring-primary/30"
-          : "bg-foreground/85 text-background"
+          ? "bg-background/90 text-brand ring-1 ring-brand/30"
+          : "bg-foreground/90 text-background"
       } ${className}`}
     >
-      <Icon className="h-3 w-3" />
+      <Icon className="h-3 w-3" aria-hidden />
       {kindLabel[kind]}
     </span>
   )
 }
 
 function SectionHeader({
+  id,
   eyebrow,
   title,
   description,
 }: {
+  id: string
   eyebrow: string
   title: string
   description?: string
 }) {
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-        {eyebrow}
-      </p>
-      <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+    <div className="space-y-2.5">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2
+        id={id}
+        className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground sm:text-3xl"
+      >
         {title}
       </h2>
       {description && (
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        <p className="max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground">
           {description}
         </p>
       )}
@@ -561,7 +566,7 @@ function SectionHeader({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Video viewer (modal)
+// Video viewer (native modal <dialog>)
 // ─────────────────────────────────────────────────────────────────────────────
 
 function VideoViewer({
@@ -571,33 +576,55 @@ function VideoViewer({
   clip: VideoClip
   onClose: () => void
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
-    const prev = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    window.addEventListener("keydown", onKey)
-    return () => {
-      document.body.style.overflow = prev
-      window.removeEventListener("keydown", onKey)
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
+
+    // Light-dismiss fallback for browsers without native `closedby="any"` (Safari).
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e: PointerEvent) => {
+        const r = dialog.getBoundingClientRect()
+        return (
+          e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom
+        )
+      }
+      let pressedOutside = false
+      const onDown = (e: PointerEvent) => {
+        pressedOutside = outside(e)
+      }
+      const onUp = (e: PointerEvent) => {
+        if (pressedOutside && outside(e)) dialog.close()
+      }
+      dialog.addEventListener("pointerdown", onDown)
+      dialog.addEventListener("pointerup", onUp)
+      return () => {
+        dialog.removeEventListener("pointerdown", onDown)
+        dialog.removeEventListener("pointerup", onUp)
+      }
     }
-  }, [onClose])
+  }, [clip])
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="viewer-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
+      onClose={onClose}
+      {...({ closedby: "any" } as Record<string, string>)}
+      className="m-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-t-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-overlay/75 backdrop:backdrop-blur-sm sm:my-auto sm:w-[calc(100%-3rem)] sm:rounded-2xl"
     >
-      <div
-        className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-card shadow-2xl ring-1 ring-border sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="relative">
         <button
-          onClick={onClose}
+          type="button"
+          autoFocus
+          onClick={() => dialogRef.current?.close()}
           aria-label="Close video"
-          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-overlay/60 text-overlay-foreground transition hover:bg-overlay/80"
+          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-overlay/70 text-overlay-foreground transition hover:bg-overlay/90 focus-visible:outline-overlay-foreground"
         >
           <X className="h-4 w-4" />
         </button>
@@ -619,19 +646,21 @@ function VideoViewer({
               {categoryMeta[clip.category].label}
             </span>
           </div>
-          <h3
+          <h1
             id="viewer-title"
-            className="font-heading text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+            className="font-heading text-xl font-bold tracking-tight text-balance text-foreground sm:text-2xl"
           >
             {clip.title}
-          </h3>
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+          </h1>
+          <p className="text-sm leading-relaxed text-pretty text-muted-foreground sm:text-[15px]">
             {clip.explanation}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-xs text-muted-foreground">
               <span className="font-medium text-foreground">{clip.source}</span>
-              {clip.year && <> · {clip.year}</>}
+              {clip.year && (
+                <span className="tabular-nums"> · {clip.year}</span>
+              )}
             </p>
             <Button variant="outline" size="sm" asChild>
               <a
@@ -646,7 +675,7 @@ function VideoViewer({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -658,8 +687,9 @@ function VideoCard({ clip, onOpen }: { clip: VideoClip; onOpen: () => void }) {
   const Icon = categoryMeta[clip.category].icon
   return (
     <button
+      type="button"
       onClick={onOpen}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
       aria-label={`Watch ${clip.title}`}
     >
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
@@ -668,8 +698,8 @@ function VideoCard({ clip, onOpen }: { clip: VideoClip; onOpen: () => void }) {
           alt=""
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary/20 via-primary/5 to-transparent">
-              <Icon className="h-10 w-10 text-primary/40" />
+            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-brand/20 via-brand/5 to-transparent">
+              <Icon className="h-10 w-10 text-brand/50" />
             </div>
           }
         />
@@ -689,7 +719,7 @@ function VideoCard({ clip, onOpen }: { clip: VideoClip; onOpen: () => void }) {
         <p className="line-clamp-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">
           {clip.takeaway}
         </p>
-        <p className="truncate pt-1 text-xs text-muted-foreground/80">
+        <p className="truncate pt-1 text-xs text-muted-foreground/85 tabular-nums">
           {clip.source}
           {clip.year && ` · ${clip.year}`}
         </p>
@@ -698,11 +728,22 @@ function VideoCard({ clip, onOpen }: { clip: VideoClip; onOpen: () => void }) {
   )
 }
 
+const ORDERED_CATEGORIES: ClipCategory[] = [
+  "simulation",
+  "microscopy",
+  "failure",
+]
+
 function VideoLibrary() {
   const [active, setActive] = useState<ClipCategory>("simulation")
   const [showAll, setShowAll] = useState(false)
   const [openClip, setOpenClip] = useState<VideoClip | null>(null)
   const closeViewer = useCallback(() => setOpenClip(null), [])
+  const tabRefs = useRef<Record<ClipCategory, HTMLButtonElement | null>>({
+    simulation: null,
+    microscopy: null,
+    failure: null,
+  })
 
   const counts = useMemo(() => {
     const c: Record<ClipCategory, number> = {
@@ -728,19 +769,43 @@ function VideoLibrary() {
     { kind: "experimental", categories: ["microscopy", "failure"] },
   ]
 
+  function onTabKeyDown(
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    cat: ClipCategory
+  ) {
+    const i = ORDERED_CATEGORIES.indexOf(cat)
+    let next: ClipCategory | null = null
+    if (e.key === "ArrowRight")
+      next = ORDERED_CATEGORIES[(i + 1) % ORDERED_CATEGORIES.length]
+    else if (e.key === "ArrowLeft")
+      next =
+        ORDERED_CATEGORIES[
+          (i - 1 + ORDERED_CATEGORIES.length) % ORDERED_CATEGORIES.length
+        ]
+    else if (e.key === "Home") next = ORDERED_CATEGORIES[0]
+    else if (e.key === "End")
+      next = ORDERED_CATEGORIES[ORDERED_CATEGORIES.length - 1]
+    if (!next) return
+    e.preventDefault()
+    setActive(next)
+    setShowAll(false)
+    tabRefs.current[next]?.focus()
+  }
+
   return (
     <Reveal>
-      <section className="space-y-6">
+      <section aria-labelledby="video-library-title" className="space-y-6">
         <SectionHeader
+          id="video-library-title"
           eyebrow="Video Library"
-          title="Watch dendrites form and its effects"
-          description="Clips are split into simulated footage (models and animations) and experimental footage (real recordings from labs and fire tests). Click through the videos to learn more about battery hazards and how it works."
+          title="Watch dendrites form and their effects"
+          description="Clips are split into simulated footage (models and animations) and experimental footage (real recordings from labs and fire tests). Select any video to watch and read the explanation."
         />
 
         <div
           role="tablist"
           aria-label="Video categories"
-          className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card/70 p-2 shadow-sm backdrop-blur sm:flex-row sm:items-stretch"
+          className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card/80 p-2 shadow-sm sm:flex-row sm:items-stretch"
         >
           {groups.map((group, gi) => (
             <div
@@ -758,24 +823,32 @@ function VideoLibrary() {
                   return (
                     <button
                       key={cat}
+                      ref={(el) => {
+                        tabRefs.current[cat] = el
+                      }}
+                      type="button"
                       role="tab"
+                      id={`video-tab-${cat}`}
                       aria-selected={selected}
+                      aria-controls="video-library-panel"
+                      tabIndex={selected ? 0 : -1}
+                      onKeyDown={(e) => onTabKeyDown(e, cat)}
                       onClick={() => {
                         setActive(cat)
                         setShowAll(false)
                       }}
                       className={`flex flex-1 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
                         selected
-                          ? "bg-primary text-primary-foreground shadow-md"
+                          ? "bg-brand text-brand-foreground shadow-sm"
                           : "text-foreground hover:bg-muted"
                       }`}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
                       <span className="flex-1">{m.label}</span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
                           selected
-                            ? "bg-primary-foreground/20"
+                            ? "bg-brand-foreground/15 text-brand-foreground"
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -789,35 +862,42 @@ function VideoLibrary() {
           ))}
         </div>
 
-        <p className="max-w-3xl border-l-2 border-primary/50 pl-3 text-sm leading-relaxed text-muted-foreground">
-          {meta.blurb}
-        </p>
+        <div
+          id="video-library-panel"
+          role="tabpanel"
+          aria-labelledby={`video-tab-${active}`}
+          className="space-y-6"
+        >
+          <p className="max-w-3xl border-l-2 border-brand/50 pl-3 text-sm leading-relaxed text-pretty text-muted-foreground">
+            {meta.blurb}
+          </p>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {displayed.map((clip) => (
-            <VideoCard
-              key={clip.id}
-              clip={clip}
-              onOpen={() => setOpenClip(clip)}
-            />
-          ))}
-        </div>
-
-        {remaining > 0 && (
-          <div className="flex justify-center">
-            <Button
-              variant="outline"
-              onClick={() => setShowAll((v) => !v)}
-              aria-expanded={showAll}
-              className="gap-1.5 rounded-full px-5"
-            >
-              {showAll ? "Show fewer" : `Show ${remaining} more`}
-              <ChevronDown
-                className={`h-4 w-4 transition ${showAll ? "rotate-180" : ""}`}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {displayed.map((clip) => (
+              <VideoCard
+                key={clip.id}
+                clip={clip}
+                onOpen={() => setOpenClip(clip)}
               />
-            </Button>
+            ))}
           </div>
-        )}
+
+          {remaining > 0 && (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                onClick={() => setShowAll((v) => !v)}
+                aria-expanded={showAll}
+                className="gap-1.5 rounded-full px-5"
+              >
+                {showAll ? "Show fewer" : `Show ${remaining} more`}
+                <ChevronDown
+                  className={`h-4 w-4 transition ${showAll ? "rotate-180" : ""}`}
+                />
+              </Button>
+            </div>
+          )}
+        </div>
 
         {openClip && <VideoViewer clip={openClip} onClose={closeViewer} />}
       </section>
@@ -827,16 +907,16 @@ function VideoLibrary() {
 
 function EventCard({ event }: { event: CatastrophicEvent }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition hover:shadow-md sm:flex-row">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition hover:border-brand/30 hover:shadow-md sm:flex-row">
       <div className="relative h-44 w-full shrink-0 overflow-hidden bg-muted sm:h-auto sm:w-56">
         <ImageWithFallback
           src={event.imageUrl}
           alt={event.imageAlt ?? event.title}
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           fallback={
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-linear-to-br from-primary/25 via-primary/10 to-transparent">
-              <Flame className="h-7 w-7 text-primary/50" />
-              <span className="font-heading text-3xl font-bold tracking-tight text-primary/60">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-linear-to-br from-brand/20 via-brand/5 to-transparent">
+              <Flame className="h-7 w-7 text-brand/60" />
+              <span className="font-heading text-3xl font-bold tracking-tight text-brand/70 tabular-nums">
                 {event.year}
               </span>
             </div>
@@ -845,7 +925,7 @@ function EventCard({ event }: { event: CatastrophicEvent }) {
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">
+          <span className="rounded-full bg-brand/10 px-2.5 py-0.5 font-semibold text-brand tabular-nums">
             {event.year}
           </span>
           <span className="text-muted-foreground">{event.location}</span>
@@ -856,7 +936,7 @@ function EventCard({ event }: { event: CatastrophicEvent }) {
         <h3 className="font-heading text-lg leading-snug font-bold text-foreground">
           {event.title}
         </h3>
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
           {event.description}
         </p>
         <div className="mt-auto pt-1">
@@ -864,7 +944,7 @@ function EventCard({ event }: { event: CatastrophicEvent }) {
             href={event.learnMoreUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
           >
             Read the full story <ArrowUpRight className="h-4 w-4" />
           </a>
@@ -895,42 +975,66 @@ function IncidentTimeline() {
 
   return (
     <Reveal>
-      <section className="space-y-6">
+      <section aria-labelledby="incidents-title" className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeader
+            id="incidents-title"
             eyebrow="Case Studies"
             title="Notable incidents"
             description="Real-world failures, from phones to aircraft to grid-scale storage, and what investigators found."
           />
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name, place or year"
-              className="rounded-full bg-card pl-9"
+              className="rounded-full bg-card pr-9 pl-10 [&::-webkit-search-cancel-button]:hidden"
               aria-label="Search incidents"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear incident search"
+                className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
+        <p className="sr-only" aria-live="polite">
+          {filtered.length} {filtered.length === 1 ? "incident" : "incidents"}{" "}
+          shown
+        </p>
+
         {filtered.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-            No incidents match &ldquo;{query}&rdquo;.
-          </p>
+          <div className="rounded-2xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
+            <p>No incidents match &ldquo;{query}&rdquo;.</p>
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="mt-3 font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              Clear search
+            </button>
+          </div>
         ) : (
           <ol className="relative space-y-5 sm:pl-8">
             <span
               aria-hidden
-              className="absolute top-2 bottom-2 left-2.75 hidden w-px bg-linear-to-b from-primary/60 via-primary/25 to-transparent sm:block"
+              className="absolute top-2 bottom-2 left-2.75 hidden w-px bg-linear-to-b from-brand/60 via-brand/25 to-transparent sm:block"
             />
             {displayed.map((event) => (
               <li key={event.id} className="relative">
                 <span
                   aria-hidden
-                  className="absolute top-6 -left-8 hidden h-5.75 w-5.75 items-center justify-center rounded-full border-2 border-primary bg-background sm:flex"
+                  className="absolute top-6 -left-8 hidden h-5.75 w-5.75 items-center justify-center rounded-full border-2 border-brand bg-background sm:flex"
                 >
-                  <span className="h-2 w-2 rounded-full bg-primary" />
+                  <span className="h-2 w-2 rounded-full bg-brand" />
                 </span>
                 <EventCard event={event} />
               </li>
@@ -961,7 +1065,21 @@ function IncidentTimeline() {
 export default function LibraryClientView() {
   return (
     <div className="min-h-screen bg-background font-sans">
-      <main className="mx-auto max-w-6xl space-y-16 px-4 pt-20 pb-24 sm:space-y-20 sm:px-6 sm:pt-28">
+      <main
+        id="main-content"
+        className="mx-auto max-w-6xl space-y-16 px-4 pt-28 pb-24 sm:space-y-20 sm:px-6 sm:pt-32"
+      >
+        <header className="max-w-3xl space-y-4">
+          <Eyebrow>Media &amp; Case Studies</Eyebrow>
+          <h1 className="font-heading text-4xl font-bold tracking-tight text-balance text-foreground sm:text-5xl">
+            Library
+          </h1>
+          <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+            Curated microscopy footage, simulations, fire tests, and real-world
+            battery failure case studies.
+          </p>
+        </header>
+
         <VideoLibrary />
         <IncidentTimeline />
 

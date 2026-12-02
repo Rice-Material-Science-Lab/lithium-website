@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { ArrowDown, BatteryCharging, Lightbulb } from "lucide-react"
 
 type Mode = "discharge" | "charge"
@@ -285,9 +285,40 @@ const modeCopy: Record<Mode, { title: string; body: string }> = {
   },
 }
 
+const MODES = [
+  { id: "discharge" as const, label: "Discharging", Icon: Lightbulb },
+  { id: "charge" as const, label: "Charging", Icon: BatteryCharging },
+]
+
 export default function BatteryBasics() {
   const [mode, setMode] = useState<Mode>("discharge")
   const reduced = usePrefersReducedMotion()
+  const tabRefs = useRef<Record<Mode, HTMLButtonElement | null>>({
+    discharge: null,
+    charge: null,
+  })
+
+  function onTabKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, current: Mode) {
+    if (
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowRight" &&
+      e.key !== "Home" &&
+      e.key !== "End"
+    ) {
+      return
+    }
+    e.preventDefault()
+    const next: Mode =
+      e.key === "Home"
+        ? "discharge"
+        : e.key === "End"
+          ? "charge"
+          : current === "discharge"
+            ? "charge"
+            : "discharge"
+    setMode(next)
+    tabRefs.current[next]?.focus()
+  }
 
   return (
     <div className="space-y-6">
@@ -298,28 +329,34 @@ export default function BatteryBasics() {
             aria-label="Battery state"
             className="inline-flex w-full rounded-full bg-background p-1 shadow-inner sm:w-auto"
           >
-            {(
-              [
-                { id: "discharge", label: "Discharging", Icon: Lightbulb },
-                { id: "charge", label: "Charging", Icon: BatteryCharging },
-              ] as const
-            ).map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={mode === id}
-                onClick={() => setMode(id)}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:flex-none",
-                  mode === id
-                    ? "bg-brand text-brand-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
+            {MODES.map(({ id, label, Icon }) => {
+              const selected = mode === id
+              return (
+                <button
+                  key={id}
+                  ref={(el) => {
+                    tabRefs.current[id] = el
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`battery-mode-tab-${id}`}
+                  aria-selected={selected}
+                  aria-controls="battery-mode-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onKeyDown={(e) => onTabKeyDown(e, id)}
+                  onClick={() => setMode(id)}
+                  className={cn(
+                    "flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:flex-none",
+                    selected
+                      ? "bg-brand text-brand-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden />
+                  {label}
+                </button>
+              )
+            })}
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -331,13 +368,19 @@ export default function BatteryBasics() {
           </div>
         </div>
 
-        <div className="overflow-x-auto px-2 pt-4 pb-2 sm:px-6">
-          <BatterySchematic mode={mode} reduced={reduced} />
-        </div>
+        <div
+          id="battery-mode-panel"
+          role="tabpanel"
+          aria-labelledby={`battery-mode-tab-${mode}`}
+        >
+          <div className="overflow-x-auto px-2 pt-4 pb-2 sm:px-6">
+            <BatterySchematic mode={mode} reduced={reduced} />
+          </div>
 
-        <div className="border-t border-border px-4 py-4 sm:px-6" aria-live="polite">
-          <p className="text-sm font-semibold text-foreground/90">{modeCopy[mode].title}</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{modeCopy[mode].body}</p>
+          <div className="border-t border-border px-4 py-4 sm:px-6" aria-live="polite">
+            <p className="text-sm font-semibold text-foreground/90">{modeCopy[mode].title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{modeCopy[mode].body}</p>
+          </div>
         </div>
       </div>
 
@@ -353,9 +396,9 @@ export default function BatteryBasics() {
         ))}
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/15 p-4">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/50">
-          <ArrowDown className="h-4 w-4 text-destructive" />
+      <div className="flex items-start gap-3 rounded-xl border border-destructive/35 bg-destructive/10 p-4">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/15 text-destructive">
+          <ArrowDown className="h-4 w-4" aria-hidden />
         </div>
         <p className="text-sm leading-relaxed text-foreground/90">
           <span className="font-semibold">Where things go wrong:</span> in a healthy cell, lithium slips neatly between

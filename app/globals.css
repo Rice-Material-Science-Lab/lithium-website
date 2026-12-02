@@ -12,9 +12,12 @@
  *                       
  */
 :root {
+  color-scheme: light;
   --rice-blue: #00205b;
   --midnight-blue: #13133E;
   --rice-gray: #7c7e7f;
+  --scrollbar-track: #e9eaea;
+  --scrollbar-thumb: #636566;
 
   --background: #f4f5f5;
   --foreground: var(--rice-blue);
@@ -77,6 +80,9 @@
 }
 
 .dark {
+  color-scheme: dark;
+  --scrollbar-track: #0b1936;
+  --scrollbar-thumb: #6f86a8;
   --background: #091226; /* deep Rice Blue */
   --foreground: #f4f5f5;
   --card: #001a4a;
@@ -189,22 +195,113 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+    accent-color: var(--brand);
+    caret-color: var(--brand);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
   body {
     @apply bg-background text-foreground;
+    line-height: 1.5;
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--brand) 24%, transparent);
+    color: var(--foreground);
+  }
+  :where(a:any-link, button, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  html {
-    @apply font-sans;
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a:any-link, button, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Native CSS scroll-driven reading progress bar (compositor-only, zero JS) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes reading-progress-grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .reading-progress-bar {
+      transform-origin: 0 50%;
+      animation: reading-progress-grow auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Horizontal scrollability fade hint (scroll-driven mask, no JS) */
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  @keyframes scroll-fade-reveal-start {
+    to {
+      --scroll-fade-start: var(--scroll-fade-size, 2rem);
+    }
+  }
+
+  @keyframes scroll-fade-hide-end {
+    from {
+      --scroll-fade-end: var(--scroll-fade-size, 2rem);
+    }
+  }
+
+  .scroll-fade-x {
+    --scroll-fade-size: 2rem;
+    scroll-padding-inline: var(--scroll-fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--scroll-fade-start)
+        100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 /
+        var(--scroll-fade-end) 100% no-repeat no-clip;
+    animation:
+      scroll-fade-reveal-start linear both,
+      scroll-fade-hide-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--scroll-fade-size),
+      calc(100% - var(--scroll-fade-size)) 100%;
   }
 }
 
 .typeset-info {
-  --typeset-font-body: var(--font-geist);
-  --typeset-font-heading: var(--font-geist);
-  --typeset-font-mono: var(--font-geist-mono);
+  --typeset-font-body: var(--font-sans);
+  --typeset-font-heading: var(--font-heading);
+  --typeset-font-mono: var(--font-mono);
   --typeset-size: 15px;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;

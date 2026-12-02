@@ -83,8 +83,8 @@ function DailyLifeCard({
   Icon: ComponentType
 }) {
   return (
-    <div className="group flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-4 py-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.35)]">
-      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand/8 p-3.5 text-foreground transition-transform duration-500 group-hover:scale-110 sm:h-24 sm:w-24 dark:bg-brand/10">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-4 py-6">
+      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand/8 p-3.5 text-foreground sm:h-24 sm:w-24 dark:bg-brand/10">
         <Icon />
       </div>
       <p className="text-center text-sm font-semibold text-foreground">
@@ -100,10 +100,11 @@ export default function HomepageClientView() {
       <ReadingProgress />
       <Hero />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-14 lg:px-8">
-        <ChapterNav chapters={chapters} />
+      <main id="main-content">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-14 lg:px-8">
+          <ChapterNav chapters={chapters} />
 
-        <main className="min-w-0 divide-y divide-border">
+          <div className="min-w-0 divide-y divide-border">
           <SectionShell
             id="basics"
             index="01"
@@ -151,7 +152,7 @@ export default function HomepageClientView() {
 
               <Link
                 href="/sim"
-                className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl bg-brand-strong p-6 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:p-8"
+                className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl bg-brand-strong p-6 text-primary-foreground focus-visible:outline-brand sm:flex-row sm:items-center sm:justify-between sm:p-8"
               >
                 <div
                   aria-hidden
@@ -264,39 +265,40 @@ export default function HomepageClientView() {
           >
             <GlossarySection />
           </SectionShell>
-        </main>
-      </div>
-
-      <section
-        id="quiz"
-        aria-labelledby="quiz-title"
-        className="relative mt-8 overflow-hidden border-t border-border bg-linear-to-b from-brand/10 via-background to-background py-20 sm:py-28"
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 left-1/2 h-80 w-3xl -translate-x-1/2 rounded-full bg-primary/20 blur-3xl dark:bg-brand/10"
-        />
-        <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
-          <Reveal className="mb-10 text-center">
-            <Eyebrow className="justify-center">Check yourself</Eyebrow>
-            <h2
-              id="quiz-title"
-              className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-5xl"
-            >
-              How well do you know your dendrites?
-            </h2>
-            <p className="mt-4 text-base text-muted-foreground">
-              Six quick questions on everything above.
-            </p>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <QuizSection />
-          </Reveal>
+          </div>
         </div>
-      </section>
+
+        <section
+          id="quiz"
+          aria-labelledby="quiz-title"
+          className="relative mt-8 overflow-hidden border-t border-border bg-linear-to-b from-brand/10 via-background to-background py-20 sm:py-28"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-0 left-1/2 h-80 w-3xl -translate-x-1/2 rounded-full bg-primary/20 blur-3xl dark:bg-brand/10"
+          />
+          <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
+            <Reveal className="mb-10 text-center">
+              <Eyebrow className="justify-center">Check yourself</Eyebrow>
+              <h2
+                id="quiz-title"
+                className="mt-4 text-3xl font-bold tracking-tight text-balance text-foreground sm:text-5xl"
+              >
+                How well do you know your dendrites?
+              </h2>
+              <p className="mt-4 text-base text-muted-foreground">
+                Six quick questions on everything above.
+              </p>
+            </Reveal>
+            <Reveal delay={0.08}>
+              <QuizSection />
+            </Reveal>
+          </div>
+        </section>
+      </main>
 
       <footer className="border-t border-border py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-sm text-muted-foreground sm:flex-row sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:px-8">
           <p>
             <span className="font-heading font-bold text-foreground">
               Battery Dendrites
@@ -304,20 +306,35 @@ export default function HomepageClientView() {
             · In collaboration with Prof. Ming Tang&rsquo;s Mesoscale Materials
             Science Group, Rice University
           </p>
-          <nav className="flex gap-5">
-            <Link href="/sim" className="hover:text-foreground">
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-5">
+            <Link href="/sim" className="transition-colors hover:text-foreground">
               Simulator
             </Link>
-            <Link href="/library" className="hover:text-foreground">
+            <Link href="/library" className="transition-colors hover:text-foreground">
               Library
+            </Link>
+            <Link
+              href="/references"
+              className="transition-colors hover:text-foreground"
+            >
+              References
+            </Link>
+            <Link href="/about" className="transition-colors hover:text-foreground">
+              About
             </Link>
             <a
               href="#top"
               onClick={(e) => {
                 e.preventDefault()
-                window.scrollTo({ top: 0, behavior: "smooth" })
+                const reduce = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)"
+                ).matches
+                window.scrollTo({
+                  top: 0,
+                  behavior: reduce ? "auto" : "smooth",
+                })
               }}
-              className="hover:text-foreground"
+              className="transition-colors hover:text-foreground"
             >
               Back to top
             </a>

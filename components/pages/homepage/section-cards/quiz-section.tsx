@@ -101,13 +101,21 @@ const quizQuestions: QuizQuestion[] = [
 ]
 
 
-function ScoreRing({ score, total }: { score: number; total: number }) {
+function ScoreRing({
+  score,
+  total,
+  reduced,
+}: {
+  score: number
+  total: number
+  reduced: boolean
+}) {
   const r = 52
   const c = 2 * Math.PI * r
   const pct = score / total
   return (
     <div className="relative h-36 w-36">
-      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-foreground/10" />
         <motion.circle
           cx="60"
@@ -118,14 +126,22 @@ function ScoreRing({ score, total }: { score: number; total: number }) {
           strokeLinecap="round"
           className="stroke-brand"
           strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
+          initial={reduced ? false : { strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - pct) }}
-          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          transition={
+            reduced
+              ? { duration: 0 }
+              : { duration: 0.9, ease: [0.23, 1, 0.32, 1], delay: 0.1 }
+          }
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-heading text-4xl font-bold text-foreground">{score}</span>
-        <span className="text-xs text-muted-foreground">of {total}</span>
+        <span className="font-heading text-4xl font-bold text-foreground tabular-nums">
+          {score}
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          of {total}
+        </span>
       </div>
     </div>
   )
@@ -163,10 +179,10 @@ export default function QuizSection() {
   const slide = reduced
     ? {}
     : {
-        initial: { opacity: 0, x: 24 },
+        initial: { opacity: 0, x: 16 },
         animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: -24 },
-        transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const },
+        exit: { opacity: 0, x: -16 },
+        transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] as const },
       }
 
   return (
@@ -192,7 +208,11 @@ export default function QuizSection() {
       <AnimatePresence mode="wait">
         {finished ? (
           <motion.div key="done" {...slide} className="flex flex-col items-center gap-6 text-center">
-            <ScoreRing score={score} total={quizQuestions.length} />
+            <ScoreRing
+              score={score}
+              total={quizQuestions.length}
+              reduced={Boolean(reduced)}
+            />
             <div>
               <p className="text-xl font-bold text-foreground">
                 {score === quizQuestions.length
@@ -228,7 +248,7 @@ export default function QuizSection() {
         ) : (
           <motion.div key={question.id} {...slide} className="space-y-6">
             <div>
-              <p className="font-mono text-xs font-semibold text-muted-foreground">
+              <p className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">
                 Question {index + 1} / {quizQuestions.length}
               </p>
               <p className="mt-2 font-heading text-xl leading-snug font-bold text-foreground sm:text-2xl">
@@ -252,10 +272,11 @@ export default function QuizSection() {
                         ? { x: [0, -6, 6, -4, 4, 0] }
                         : { x: 0 }
                     }
-                    transition={{ duration: 0.4 }}
+                    transition={{ duration: 0.35 }}
                     className={cn(
                       "group flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left text-sm transition-colors",
-                      !revealed && "border-border bg-background hover:border-brand/50 hover:bg-primary/5",
+                      !revealed &&
+                        "border-border bg-background hover:border-brand/50 hover:bg-brand/8",
                       revealed && isCorrect && "border-success bg-success/10",
                       revealed && isChosen && !isCorrect && "border-destructive bg-destructive/10",
                       revealed && !isCorrect && !isChosen && "border-border opacity-50"
@@ -264,7 +285,8 @@ export default function QuizSection() {
                     <span
                       className={cn(
                         "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-colors",
-                        !revealed && "border-border text-muted-foreground group-hover:border-primary/50 group-hover:text-brand",
+                        !revealed &&
+                          "border-border text-muted-foreground group-hover:border-brand/50 group-hover:text-brand",
                         revealed && isCorrect && "border-success bg-success text-background",
                         revealed && isChosen && !isCorrect && "border-destructive bg-destructive text-destructive-foreground",
                         revealed && !isCorrect && !isChosen && "border-border text-muted-foreground"

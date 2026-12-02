@@ -4,7 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { Metadata } from "next";
+import type { Metadata, Viewport } from "next"
 import Navbar from "@/components/ui/navbar"
 
 export const metadata: Metadata = {
@@ -12,7 +12,11 @@ export const metadata: Metadata = {
     template: "%s | Battery Dendrites",
     default: "Battery Dendrites — An Educational Resource",
   },
-};
+}
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+}
 
 
 const cormorantHeading = Cormorant_Garamond({
@@ -51,9 +55,18 @@ export default function RootLayout({
         cormorantHeading.variable
       )}
     >
-      <body className="h-screen relative">
+      <body className="relative min-h-dvh">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:inline-flex focus:h-10 focus:items-center focus:rounded-full focus:bg-brand focus:px-4 focus:text-sm focus:font-semibold focus:text-brand-foreground focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <ThemeProvider>
-          <TooltipProvider><Navbar />{children}</TooltipProvider>
+          <TooltipProvider>
+            <Navbar />
+            {children}
+          </TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,8 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { motion, useScroll, useSpring } from "motion/react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export type Chapter = { id: string; label: string }
 
@@ -32,17 +31,48 @@ function useActiveChapter(ids: string[]) {
 }
 
 export function ReadingProgress() {
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 200,
-    damping: 30,
-    restDelta: 0.001,
-  })
+  const barRef = useRef<HTMLDivElement>(null)
+
+  // Fallback for browsers without native CSS scroll-driven animations.
+  useEffect(() => {
+    const el = barRef.current
+    if (!el) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline", "scroll()")
+    ) {
+      return
+    }
+
+    let raf = 0
+    const update = () => {
+      raf = 0
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight
+      const progress =
+        scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0
+      el.style.transform = `scaleX(${progress})`
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
   return (
-    <motion.div
-      aria-hidden
-      style={{ scaleX }}
-      className="fixed inset-x-0 top-0 z-60 h-0.5 origin-left bg-linear-to-r from-primary via-chart-2 to-warning"
+    <div
+      ref={barRef}
+      aria-hidden="true"
+      className="reading-progress-bar pointer-events-none fixed inset-x-0 top-0 z-60 h-0.5 origin-left scale-x-0 bg-linear-to-r from-brand via-chart-2 to-chart-1 motion-reduce:hidden"
     />
   )
 }
