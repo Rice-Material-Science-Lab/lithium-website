@@ -133,7 +133,8 @@ export async function POST(req: Request) {
   }
 
   const result = streamText({
-    model: google("gemini-2.5-flash"),
+    // google deprecated 2.5-flash, this is the one it's now routed to.
+    model: google("gemini-3.5-flash-lite"),
     system: SYSTEM_PROMPT,
     messages: await convertToModelMessages(trimHistory(messages)),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
