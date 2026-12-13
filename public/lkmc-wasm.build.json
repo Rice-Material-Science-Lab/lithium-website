@@ -1,0 +1,9 @@
+{
+  "source_repo": "Rice-Material-Science-Lab/lithium-kmc",
+  "source_commit": "d94be05ace90738f5ea8472a64603144b3b04b06",
+  "emscripten": "3.1.74",
+  "sha256": {
+    "lkmc-wasm.js": "d55f885a913cf523902270ac47fed57b0a19f0e47b4a7a09ddb2414b24e757f0",
+    "lkmc-wasm.wasm": "3568ba3fb5c0a1287a21995443665d7ea9cbe51b9144f6f76c6e5e88ed1fabec"
+  }
+}
