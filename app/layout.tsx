@@ -6,15 +6,65 @@ import { cn } from "@/lib/utils"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { Metadata, Viewport } from "next"
 import Navbar from "@/components/ui/navbar"
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/metadata"
 
 export const metadata: Metadata = {
+  ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
   title: {
-    template: "%s | Battery Dendrites",
-    default: "Battery Dendrites — An Educational Resource",
+    template: `%s | ${SITE_NAME}`,
+    default: DEFAULT_TITLE,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Battery Dendrites Student Team" }],
+  creator: "Battery Dendrites Student Team",
+  keywords: [
+    "lithium dendrites",
+    "battery dendrites",
+    "lithium-ion battery",
+    "lithium metal battery",
+    "battery safety",
+    "thermal runaway",
+    "LKMC",
+    "Kinetic Monte Carlo",
+    "electrodeposition",
+    "SEI",
+    "Rice University",
+    "Ming Tang",
+    "materials science",
+  ],
+  category: "education",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 }
 
 export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#00205b" },
+    { media: "(prefers-color-scheme: dark)", color: "#091226" },
+  ],
   colorScheme: "light dark",
 }
 
