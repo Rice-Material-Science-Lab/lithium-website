@@ -38,10 +38,10 @@ export default function ChatPanel() {
     <div className="relative" ref={ref}>
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/75 hover:text-primary-foreground"}`}
+        className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/80 hover:text-primary-foreground"}`}
         onClick={() => {
           setStarted(true)
           setFloating(false)
@@ -49,7 +49,7 @@ export default function ChatPanel() {
         }}
         aria-label="Ask the Lab chat"
       >
-        <MessageSquare className="h-5 w-5" />
+        <MessageSquare aria-hidden="true" className="h-5 w-5" />
       </Button>
 
       {started ? (

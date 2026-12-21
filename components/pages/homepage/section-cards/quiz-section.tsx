@@ -239,9 +239,9 @@ export default function QuizSection() {
             <button
               type="button"
               onClick={handleRestart}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
               Retake quiz
             </button>
           </motion.div>
@@ -279,7 +279,7 @@ export default function QuizSection() {
                         "border-border bg-background hover:border-brand/50 hover:bg-brand/8",
                       revealed && isCorrect && "border-success bg-success/10",
                       revealed && isChosen && !isCorrect && "border-destructive bg-destructive/10",
-                      revealed && !isCorrect && !isChosen && "border-border opacity-50"
+                      revealed && !isCorrect && !isChosen && "border-border text-muted-foreground opacity-80"
                     )}
                   >
                     <span
@@ -305,9 +305,10 @@ export default function QuizSection() {
             <AnimatePresence>
               {selected && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
+                  exit={reduced ? undefined : { opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.2 }}
                   className="flex flex-col gap-4 rounded-2xl bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -327,10 +328,10 @@ export default function QuizSection() {
                     type="button"
                     onClick={handleNext}
                     autoFocus
-                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
                   >
                     {isLast ? "See my score" : "Next question"}
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </button>
                 </motion.div>
               )}

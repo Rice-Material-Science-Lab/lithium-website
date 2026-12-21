@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowRight, ArrowUpRight, Globe, Mail, Plus, X } from "lucide-react"
 import { FaGithub, FaLinkedinIn } from "react-icons/fa"
 import { SiGooglescholar } from "react-icons/si"
@@ -36,11 +36,6 @@ function initials(name: string) {
     .join("")
 }
 
-/** Faint hexagon lattice — echoes the simulation's hex grid. */
-const HEX_TILE = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'><path d='M14 0 28 8.08v16.17L14 32.33 0 24.25V8.08zM14 32.33v16.17' fill='none' stroke='white' stroke-opacity='0.14' stroke-width='1'/></svg>`
-)}")`
-
 function Portrait({
   member,
   sizes,
@@ -61,19 +56,14 @@ function Portrait({
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover grayscale-[0.85] transition-[filter,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04] group-hover:grayscale-0"
+          className="object-cover grayscale-[0.85] transition-[filter,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] group-hover:grayscale-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       ) : (
         <div
           aria-hidden
-          className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-chart-3 via-primary to-chart-5 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+          className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-chart-3 via-primary to-chart-5"
         >
-          <div
-            className="absolute inset-0 mask-[radial-gradient(80%_70%_at_70%_20%,black,transparent)] opacity-70"
-            style={{ backgroundImage: HEX_TILE, backgroundSize: "28px 48.5px" }}
-          />
-          <div className="absolute -top-1/4 -right-1/4 h-3/4 w-3/4 rounded-full bg-chart-1/25 blur-3xl" />
-          <span className="relative font-heading text-[clamp(3rem,9vw,6rem)] font-bold tracking-tight text-primary-foreground/90 drop-shadow-[0_2px_24px_rgb(0_0_0/0.25)]">
+          <span className="relative font-heading text-[clamp(3rem,9vw,6rem)] font-bold tracking-tight text-primary-foreground/95">
             {initials(member.name)}
           </span>
         </div>
@@ -124,12 +114,12 @@ function LinkRow({
             {...(external
               ? { target: "_blank", rel: "noopener noreferrer" }
               : {})}
-            className="group/link inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background/60 px-3.5 text-sm font-medium text-foreground/80 transition-all hover:border-brand/40 hover:bg-background hover:text-foreground dark:bg-foreground/3"
+            className="group/link inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:border-brand/50 sm:min-h-10"
           >
             {meta.icon({ className: "h-3.5 w-3.5" })}
             {meta.label}
             {external && (
-              <ArrowUpRight className="h-3 w-3 opacity-40 transition-all group-hover/link:translate-x-px group-hover/link:-translate-y-px group-hover/link:opacity-80" />
+              <ArrowUpRight aria-hidden="true" className="h-3 w-3 opacity-60 transition-transform group-hover/link:translate-x-px group-hover/link:-translate-y-px motion-reduce:transition-none" />
             )}
           </a>
         )
@@ -137,23 +127,6 @@ function LinkRow({
     </div>
   )
 }
-
-function useSpotlight<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const onMouseMove = (e: MouseEvent<T>) => {
-    const el = ref.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    el.style.setProperty("--mx", `${e.clientX - r.left}px`)
-    el.style.setProperty("--my", `${e.clientY - r.top}px`)
-  }
-  return { ref, onMouseMove }
-}
-
-const SPOTLIGHT =
-  "pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-500 group-hover:opacity-100 bg-[radial-gradient(420px_circle_at_var(--mx)_var(--my),color-mix(in_srgb,var(--overlay-foreground)_10%,transparent),transparent_45%)]"
-
-
 
 function MemberCard({
   member,
@@ -164,69 +137,66 @@ function MemberCard({
   open: boolean
   onToggle: () => void
 }) {
-  const { ref, onMouseMove } = useSpotlight<HTMLButtonElement>()
-
   return (
     <button
-      ref={ref}
-      onMouseMove={onMouseMove}
       onClick={onToggle}
       type="button"
       aria-expanded={open}
       aria-controls="team-member-panel"
       aria-label={`${open ? "Hide" : "Show"} profile for ${member.name}`}
       className={cn(
-        "group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:-translate-y-1 hover:shadow-[0_28px_56px_-28px_rgb(0_0_0/0.45)] focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         open
-          ? "-translate-y-1 border-brand ring-2 ring-brand/30"
-          : "border-border hover:border-brand/40"
+          ? "border-brand ring-2 ring-brand/30"
+          : "border-border hover:border-brand/50"
       )}
     >
-      <div aria-hidden className={SPOTLIGHT} />
-      <div className="relative">
+      <div className="relative w-full">
         <Portrait
           member={member}
           sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw"
           className="aspect-4/3 w-full sm:aspect-4/5"
         />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-overlay/55 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-overlay/80 to-transparent" />
         <span
           className={cn(
-            "absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border border-overlay-foreground/25 bg-overlay-foreground/15 text-overlay-foreground backdrop-blur-md transition-all duration-500",
+            "absolute top-3 right-3 flex size-9 items-center justify-center rounded-full border border-overlay-foreground/30 bg-overlay/50 text-overlay-foreground transition-opacity duration-200",
             open
-              ? "translate-y-0 opacity-100"
-              : "translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
+              ? "opacity-100"
+              : "opacity-0 group-hover:opacity-100"
           )}
         >
           <Plus
+            aria-hidden="true"
             className={cn(
-              "h-4 w-4 transition-transform duration-300",
+              "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
               open && "rotate-45"
             )}
           />
         </span>
-        <p className="absolute right-4 bottom-4 left-4 text-[11px] font-semibold tracking-[0.18em] text-overlay-foreground/85 uppercase">
+        <span className="absolute right-4 bottom-4 left-4 text-[11px] font-semibold tracking-[0.12em] text-overlay-foreground uppercase">
           {member.role}
-        </p>
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="font-heading text-xl font-bold tracking-tight text-foreground">
+      <span className="flex flex-1 flex-col gap-2 p-5">
+        <span className="font-heading text-xl font-bold tracking-tight text-foreground">
           {member.name}
-        </h3>
-        <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
+        </span>
+        <span className="text-sm leading-relaxed text-pretty text-muted-foreground">
           {member.contribution}
-        </p>
+        </span>
         <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand">
           {open ? "Hide profile" : "View profile"}
           <ArrowRight
+            aria-hidden="true"
             className={cn(
-              "h-3.5 w-3.5 transition-transform duration-300",
-              open ? "rotate-90" : "group-hover:translate-x-1"
+              "h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none",
+              open ? "rotate-90" : "group-hover:translate-x-0.5"
             )}
           />
         </span>
-      </div>
+      </span>
     </button>
   )
 }
@@ -239,19 +209,19 @@ function MemberPanel({
   onClose: () => void
 }) {
   return (
-    <div className="relative grid overflow-hidden rounded-3xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_64px_-28px_rgb(0_0_0/0.35)] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] dark:shadow-none">
+    <div className="relative grid overflow-hidden rounded-3xl border border-border bg-card sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Portrait
         member={member}
         sizes="(min-width: 640px) 360px, 100vw"
         className="aspect-16/10 w-full sm:aspect-auto sm:h-full sm:min-h-96"
       />
       <div className="flex flex-col gap-5 p-6 sm:p-10">
-        <div className="space-y-2 pr-10">
+        <div className="space-y-2 pr-12">
           <Eyebrow>{member.role}</Eyebrow>
           <h3 className="font-heading text-3xl font-bold tracking-tight text-foreground">
             {member.name}
           </h3>
-          <p className="text-sm font-medium text-foreground/80">
+          <p className="text-sm font-medium text-foreground/85">
             {member.contribution}
           </p>
         </div>
@@ -270,9 +240,9 @@ function MemberPanel({
         type="button"
         onClick={onClose}
         aria-label={`Close ${member.name}'s profile`}
-        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground backdrop-blur transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <X className="h-4 w-4" />
+        <X aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>
   )
@@ -282,7 +252,6 @@ function TeamGrid() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  // Bring the expanded profile into view and allow Escape to close it.
   useEffect(() => {
     if (openIndex === null) return
     const panel = panelRef.current
@@ -290,9 +259,7 @@ function TeamGrid() {
       "(prefers-reduced-motion: reduce)"
     ).matches
     const behavior: ScrollBehavior = reduced ? "auto" : "smooth"
-    // On mobile the grid is a single column, so the panel sits far below
-    // the tapped card and ends up taller than the viewport — and it is
-    // still expanding from 0fr when this runs, so "nearest" stops short.
+    // Single-column mobile panels expand from 0fr below the card, so scroll to "start".
     const singleColumn = window.matchMedia("(max-width: 639px)").matches
     const scrollToPanel = () =>
       panel?.scrollIntoView({
@@ -391,14 +358,14 @@ const MISSION_POINTS = [
   },
   {
     k: "Made for everyone",
-    v: "Clear explanations and fully cited sources for students, everyday battery users, and the engineers of tomorrow.",
+    v: "Clear explanations and cited sources for students, everyday battery users, and future engineers.",
   },
 ]
 
 function MissionStatement() {
   return (
     <section aria-labelledby="mission-statement-title" className="scroll-mt-24">
-      <div className="relative grid gap-10 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_64px_-28px_rgb(0_0_0/0.35)] sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:p-12 dark:shadow-none">
+      <div className="relative grid gap-10 overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:p-12">
         <Reveal className="space-y-4">
           <Eyebrow index="01">Our mission</Eyebrow>
           <h2
@@ -458,7 +425,7 @@ const PILLARS = [
   },
   {
     k: "Educate",
-    v: "We want to inform the public about the dangers of dendrite growth to lead to a more sustainable and safe future.",
+    v: "Explain how and why dendrites grow so readers understand battery safety and longevity.",
   },
   {
     k: "Prevent",
@@ -505,7 +472,7 @@ function Mission() {
 }
 
 
-const FEEDBACK_EMAIL = "faye.tang.r@gmail.com" //I will use my email for now, it can be changed later
+const FEEDBACK_EMAIL = "faye.tang.r@gmail.com"
 const FEEDBACK_HREF = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(
   "Educator feedback: Battery Dendrites"
 )}`
@@ -552,11 +519,10 @@ function Educators() {
           </ul>
           <a
             href={FEEDBACK_HREF}
-            className="group inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-sm transition-transform hover:-translate-y-0.5"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90"
           >
-            <Mail className="h-4 w-4" />
+            <Mail aria-hidden="true" className="h-4 w-4" />
             Send us feedback
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </a>
         </Reveal>
       </div>
@@ -568,34 +534,25 @@ function Closing() {
   return (
     <Reveal>
       <section className="relative overflow-hidden rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12 sm:py-20">
-        <div
-          aria-hidden
-          className="absolute inset-0 mask-[radial-gradient(70%_80%_at_50%_0%,black,transparent)] opacity-60"
-          style={{ backgroundImage: HEX_TILE, backgroundSize: "28px 48.5px" }}
-        />
-        <div
-          aria-hidden
-          className="absolute -top-24 left-1/2 h-64 w-160 -translate-x-1/2 rounded-full bg-chart-1/30 blur-3xl"
-        />
         <div className="relative mx-auto max-w-2xl space-y-6">
           <h2 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
             See a dendrite grow for yourself
           </h2>
-          <p className="text-pretty text-primary-foreground/75">
-            The simulation is the heart of this project. Change the charging
-            conditions and watch the lithium respond.
+          <p className="text-pretty text-primary-foreground/85">
+            Change the charging conditions in the simulator and watch how the
+            lithium responds.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               href="/sim"
-              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary-foreground px-6 text-sm font-semibold text-primary shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-primary-foreground"
+              className="group inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-foreground px-6 text-sm font-semibold text-primary transition-colors hover:bg-primary-foreground/90 focus-visible:outline-primary-foreground"
             >
               Open the simulator
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </Link>
             <Link
               href="/references"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-primary-foreground/30 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary-foreground/30 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground"
             >
               Browse our sources
             </Link>
@@ -610,11 +567,6 @@ function Closing() {
 export default function AboutClientView() {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background font-sans">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-160 bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--card)_75%,transparent),transparent_70%)] dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--brand)_9%,transparent),transparent_70%)]"
-      />
-
       <main
         id="main-content"
         className="relative mx-auto max-w-6xl space-y-24 px-4 pt-32 pb-24 sm:space-y-32 sm:px-6 sm:pt-36"
@@ -624,11 +576,7 @@ export default function AboutClientView() {
             <Eyebrow>About the team</Eyebrow>
             <h1 className="font-heading text-5xl leading-[1.04] font-bold tracking-tight text-balance text-foreground sm:text-6xl">
               The people behind{" "}
-
-              {/* writing just "Battery Dendrites" here might sound a bit odd */}
-              <span className="text-brand">
-                Battery Dendrites 
-              </span>
+              <span className="text-brand">Battery Dendrites</span>
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground">
               We&rsquo;re a small team of student researchers studying how

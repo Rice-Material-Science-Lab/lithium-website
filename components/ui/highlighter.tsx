@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react"
 import type React from "react"
-import { useInView } from "motion/react"
+import { useInView, useReducedMotion } from "motion/react"
 import { annotate } from "rough-notation"
 import { type RoughAnnotation } from "rough-notation/lib/model"
 
@@ -39,13 +39,13 @@ export function Highlighter({
   isView = false,
 }: HighlighterProps) {
   const elementRef = useRef<HTMLSpanElement>(null)
+  const reduced = useReducedMotion()
 
   const isInView = useInView(elementRef, {
     once: true,
     margin: "-10%",
   })
 
-  // If isView is false, always show. If isView is true, wait for inView
   const shouldShow = !isView || isInView
 
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ export function Highlighter({
         type: action,
         color,
         strokeWidth,
-        animationDuration,
+        animationDuration: reduced ? 0 : animationDuration,
         iterations,
         padding,
         multiline,
@@ -78,14 +78,11 @@ export function Highlighter({
       })
 
       resizeObserver.observe(element)
-      resizeObserver.observe(document.body)
     }
 
     return () => {
       annotation?.remove()
-      if (resizeObserver) {
-        resizeObserver.disconnect()
-      }
+      resizeObserver?.disconnect()
     }
   }, [
     shouldShow,
@@ -96,6 +93,7 @@ export function Highlighter({
     iterations,
     padding,
     multiline,
+    reduced,
   ])
 
   return (

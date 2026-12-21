@@ -13,10 +13,6 @@ import {
 import { SavePdfButton } from "@/components/ui/save-pdf-button"
 import { cn } from "@/lib/utils"
 
-/* ------------------------------------------------------------------ */
-/* Data                                                                */
-/* ------------------------------------------------------------------ */
-
 export type SnapshotParams = {
   temp: number
   dropRate: number
@@ -104,7 +100,6 @@ export function useSimSnapshots() {
         name: `Snapshot ${n}`,
         createdAt: Date.now(),
       }
-      // Newest first; drop the oldest past the limit.
       persist([full, ...current].slice(0, MAX_SNAPSHOTS))
       return full
     },
@@ -251,10 +246,6 @@ function downloadPng(snap: SimSnapshot) {
   })
 }
 
-/* ------------------------------------------------------------------ */
-/* Gallery                                                             */
-/* ------------------------------------------------------------------ */
-
 function SnapshotCard({
   snap,
   selected,
@@ -318,7 +309,7 @@ function SnapshotCard({
               }}
               maxLength={40}
               aria-label="Snapshot name"
-              className="w-full rounded-md border border-brand/40 bg-background px-2 py-0.5 text-sm font-semibold outline-none"
+              className="w-full rounded-md border border-brand/50 bg-background px-2 py-0.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
           </form>
         ) : (
@@ -331,7 +322,7 @@ function SnapshotCard({
             className="group/name flex items-center gap-1.5 text-left text-sm font-semibold text-foreground"
           >
             <span className="truncate">{snap.name}</span>
-            <Pencil className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/name:opacity-60" />
+            <Pencil aria-hidden="true" className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/name:opacity-60" />
           </button>
         )}
         <p className="text-xs leading-relaxed text-muted-foreground">
@@ -348,18 +339,18 @@ function SnapshotCard({
               onClick={() => downloadPng(snap)}
               aria-label={`Download ${snap.name} as an image`}
               title="Download image"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-9"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={onRemove}
               aria-label={`Delete ${snap.name}`}
               title="Delete"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive sm:size-9"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -387,7 +378,6 @@ export function SnapshotGallery({
     setSelected((cur) => {
       const valid = cur.filter((x) => snapshots.some((s) => s.id === x))
       if (valid.includes(id)) return valid.filter((x) => x !== id)
-      // Keep the most recent two picks.
       return [...valid, id].slice(-2)
     })
   const pair = live.map((id) => snapshots.find((s) => s.id === id)!).filter(Boolean)
@@ -396,7 +386,7 @@ export function SnapshotGallery({
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-          <ImageIcon className="h-6 w-6" />
+          <ImageIcon aria-hidden="true" className="h-6 w-6" />
         </span>
         <p className="text-sm font-semibold text-foreground">No snapshots yet</p>
         <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -419,11 +409,11 @@ export function SnapshotGallery({
         <Button
           type="button"
           size="sm"
-          className="gap-1.5 rounded-full"
+          className="gap-1.5 rounded-xl bg-brand-strong text-primary-foreground hover:bg-brand-strong/90"
           disabled={pair.length < 2}
           onClick={() => setCompareOpen(true)}
         >
-          <Columns2 className="h-4 w-4" />
+          <Columns2 aria-hidden="true" className="h-4 w-4" />
           Compare
         </Button>
       </div>
@@ -446,10 +436,6 @@ export function SnapshotGallery({
     </div>
   )
 }
-
-/* ------------------------------------------------------------------ */
-/* Compare                                                             */
-/* ------------------------------------------------------------------ */
 
 function CompareDialog({
   open,
@@ -480,7 +466,7 @@ function CompareDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <div id="snapshot-compare" className="space-y-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">Side by side</p>
+            <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">Side by side</p>
             <DialogTitle className="text-2xl font-bold">
               {a.name} vs {b.name}
             </DialogTitle>
@@ -509,11 +495,12 @@ function CompareDialog({
 
           <div className="print-avoid-break overflow-hidden rounded-xl border border-border">
             <table className="w-full text-sm">
+              <caption className="sr-only">Comparison of snapshot atom counts and step counts</caption>
               <thead className="bg-muted/50 text-xs text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-4 py-2 text-left font-semibold tracking-wide">Result</th>
-                  <th className="px-4 py-2 text-right font-semibold tracking-wide">{a.name}</th>
-                  <th className="px-4 py-2 text-right font-semibold tracking-wide">{b.name}</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold tracking-wide">Result</th>
+                  <th scope="col" className="px-4 py-2 text-right font-semibold tracking-wide">{a.name}</th>
+                  <th scope="col" className="px-4 py-2 text-right font-semibold tracking-wide">{b.name}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

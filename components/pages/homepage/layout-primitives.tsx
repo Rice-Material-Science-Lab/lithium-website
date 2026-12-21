@@ -40,7 +40,7 @@ export function Panel({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-16px_rgb(0_0_0/0.18)] sm:p-8 dark:shadow-none",
+        "rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-8",
         className
       )}
     >
@@ -61,7 +61,7 @@ export function Eyebrow({
   return (
     <p
       className={cn(
-        "flex items-center gap-3 text-xs font-semibold tracking-[0.18em] text-brand uppercase",
+        "flex items-center gap-3 text-xs font-semibold tracking-[0.12em] text-brand uppercase",
         className
       )}
     >
@@ -129,7 +129,7 @@ export function FeatureCard({
   className,
   tone = "primary",
   href,
-  linkLabel = "Learn more",
+  linkLabel = "Read more details",
 }: {
   icon: LucideIcon
   title: string
@@ -162,7 +162,7 @@ export function FeatureCard({
             "bg-destructive/10 text-destructive group-hover:bg-destructive group-hover:text-destructive-foreground"
         )}
       >
-        <Icon className="h-5 w-5" />
+        <Icon aria-hidden="true" className="h-5 w-5" />
       </div>
       <div className="flex min-w-0 flex-col">
         <p className="text-sm font-semibold text-foreground">{title}</p>
@@ -172,7 +172,7 @@ export function FeatureCard({
         {href && (
           <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand">
             {linkLabel}
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
           </span>
         )}
       </div>

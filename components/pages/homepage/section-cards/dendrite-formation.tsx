@@ -30,7 +30,7 @@ const steps = [
   },
 ]
 
-/* ---------- drawing data (viewBox 0 0 520 300) ---------- */
+// Drawing data (viewBox 0 0 520 300).
 
 const SURFACE_X = 70
 const TIP_Y = 150
@@ -128,6 +128,7 @@ function MovingIon({
 function FormationDiagram({
   step,
   reduced,
+  paused,
   enteredA,
   enteredB,
   setEnteredA,
@@ -135,11 +136,13 @@ function FormationDiagram({
 }: {
   step: number
   reduced: boolean
+  paused: boolean
   enteredA: boolean
   enteredB: boolean
   setEnteredA: Dispatch<SetStateAction<boolean>>
   setEnteredB: Dispatch<SetStateAction<boolean>>
 }) {
+  const still = reduced || paused
   const bothEntered = enteredA && enteredB
 
   const uid = useId().replace(/:/g, "")
@@ -264,10 +267,10 @@ function FormationDiagram({
               className="stroke-brand"
               strokeWidth={1.5}
               strokeDasharray="5 6"
-              initial={{ pathLength: 0, opacity: 0 }}
+              initial={reduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 0.8 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.9, delay: i * 0.08 }}
+              transition={{ duration: reduced ? 0 : 0.9, delay: reduced ? 0 : i * 0.08 }}
             />
           ))}
       </AnimatePresence>
@@ -337,21 +340,21 @@ function FormationDiagram({
             fill={`url(#${heatId})`}
             initial={{ opacity: 0 }}
             animate={
-              reduced
+              still
                 ? { opacity: 1 }
                 : bothEntered
                   ? { opacity: [1, 0.5, 1] }
                   : { opacity: 1 }
             }
             transition={
-              reduced
-                ? { duration: 1.2 }
+              still
+                ? { duration: reduced ? 0 : 0.4 }
                 : bothEntered
                   ? { duration: 1.2, repeat: Infinity }
                   : { duration: 1.2, delay: 1.4 }
             }
             onAnimationComplete={() => {
-              if (!reduced && !enteredA) setEnteredA(true)
+              if (!still && !enteredA) setEnteredA(true)
             }}
           />
 
@@ -362,21 +365,21 @@ function FormationDiagram({
             fill={`url(#${heatId})`}
             initial={{ opacity: 0 }}
             animate={
-              reduced
+              still
                 ? { opacity: 1 }
                 : bothEntered
                   ? { opacity: [1, 0.4, 1] }
                   : { opacity: 1 }
             }
             transition={
-              reduced
-                ? { duration: 0.9 }
+              still
+                ? { duration: reduced ? 0 : 0.4 }
                 : bothEntered
                   ? { duration: 1.2, repeat: Infinity, delay: 0.6 }
                   : { duration: 0.9, delay: 1.6 }
             }
             onAnimationComplete={() => {
-              if (!reduced && !enteredB) setEnteredB(true)
+              if (!still && !enteredB) setEnteredB(true)
             }}
           />
           <motion.g
@@ -398,7 +401,7 @@ function FormationDiagram({
               textAnchor="middle"
               fontSize="11"
               fontWeight={700}
-              fill="white"
+              className="fill-destructive-foreground"
               letterSpacing="0.08em"
             >
               SHORT CIRCUIT
@@ -415,7 +418,7 @@ function FormationDiagram({
             from={[430, y]}
             to={ionTargets[i]}
             delay={i * 0.42}
-            reduced={reduced}
+            reduced={still}
           />
         ))}
 
@@ -509,10 +512,10 @@ export default function DendriteFormation() {
                 <AnimatePresence initial={false}>
                   {isActive && (
                     <motion.p
-                      initial={{ height: 0, opacity: 0 }}
+                      initial={reduced ? false : { height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3 }}
+                      exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                      transition={{ duration: reduced ? 0 : 0.3 }}
                       className="overflow-hidden pl-10 text-sm leading-relaxed text-muted-foreground"
                     >
                       <span className="block pt-1.5">{s.text}</span>
@@ -540,6 +543,7 @@ export default function DendriteFormation() {
           <FormationDiagram
             step={step}
             reduced={reduced}
+            paused={!playing}
             enteredA={enteredA}
             enteredB={enteredB}
             setEnteredA={setEnteredA}
@@ -555,29 +559,29 @@ export default function DendriteFormation() {
               type="button"
               onClick={() => go(step - 1)}
               aria-label="Previous stage"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? "Pause" : "Play"}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-brand-foreground transition-opacity hover:opacity-90"
+              className="flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground transition-opacity hover:opacity-90"
             >
               {playing ? (
-                <Pause className="h-3.5 w-3.5" />
+                <Pause aria-hidden="true" className="h-3.5 w-3.5" />
               ) : (
-                <Play className="h-3.5 w-3.5" />
+                <Play aria-hidden="true" className="h-3.5 w-3.5" />
               )}
             </button>
             <button
               type="button"
               onClick={() => go(step + 1)}
               aria-label="Next stage"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
         </div>

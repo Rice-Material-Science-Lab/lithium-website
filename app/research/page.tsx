@@ -18,17 +18,12 @@ function sourceId(url: string) {
 export default function ResearchPage() {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background font-sans">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-130 bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--card)_70%,transparent),transparent_70%)] dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--brand)_8%,transparent),transparent_70%)]"
-      />
-
       <main
         id="main-content"
         className="relative mx-auto max-w-3xl px-4 pt-28 pb-24 sm:px-6"
       >
         <header className="max-w-2xl space-y-5">
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
+          <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">
             Sources
           </p>
           <h1 className="font-heading text-4xl font-bold tracking-tight text-balance text-foreground sm:text-5xl">
@@ -79,12 +74,12 @@ export default function ResearchPage() {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center gap-1 rounded-full bg-brand/10 px-3 text-xs font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-brand/10 px-3.5 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-foreground sm:min-h-9"
                     >
                       {item.kind === "paper" ? "Read paper" : "Read article"}
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
                     </a>
-                    <span className="truncate font-mono text-[11px] text-muted-foreground/60">
+                    <span className="truncate font-mono text-[11px] text-muted-foreground">
                       {sourceId(item.url)}
                     </span>
                   </div>

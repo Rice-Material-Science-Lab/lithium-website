@@ -4,7 +4,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert"
-import { BorderBeam } from "@/components/ui/border-beam"
 import { Button } from "@/components/ui/button"
 import { Card, CardFooter, CardHeader } from "@/components/ui/card"
 import {
@@ -14,7 +13,6 @@ import {
 } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Marker, MarkerContent } from "@/components/ui/marker"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -86,18 +84,15 @@ export default function ParamsCard({
         onSubmit={handleSubmit}
         className="flex h-full shrink-0 flex-col justify-between gap-6"
       >
-        <Card className="flex h-full flex-col justify-start rounded-2xl border border-border backdrop-blur-xl">
+        <Card className="flex h-full flex-col justify-start rounded-2xl border border-border">
           <CardHeader className="pl-2">
-            <h3 className="flex items-center gap-2 text-xl font-bold">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              Parameters
-            </h3>
+            <h2 className="text-xl font-bold">Parameters</h2>
           </CardHeader>
 
           <div className="flex flex-col gap-4 overflow-y-auto px-2 py-4">
             {Array.isArray(presetNames) && presetNames.length > 0 && (
               <div className="flex flex-col gap-2">
-                <Label className="text-sm font-medium">Presets</Label>
+                <span className="text-sm font-medium">Presets</span>
                 <div className="flex flex-wrap gap-2">
                   {presetNames.map((name: string) => (
                     <Button
@@ -105,7 +100,7 @@ export default function ParamsCard({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="rounded-full"
+                      className="rounded-xl"
                       onClick={() => applyPreset?.(name)}
                     >
                       {name}
@@ -114,7 +109,12 @@ export default function ParamsCard({
                 </div>
               </div>
             )}
-            <Alert className="flex shrink-0 items-center justify-between overflow-hidden rounded-xl border-border p-3!">
+            <Alert
+              className={
+                "flex shrink-0 items-center justify-between overflow-hidden rounded-xl p-3! transition-colors " +
+                (isLiveMode ? "border-brand bg-brand/5" : "border-border")
+              }
+            >
               <div className="space-y-1">
                 <AlertTitle className="leading-none">
                   <Label
@@ -126,7 +126,7 @@ export default function ParamsCard({
                 </AlertTitle>
                 <AlertDescription>
                   <p className="text-xs text-muted-foreground">
-                    Update WASM parameters in real time
+                    Update parameters in real time
                   </p>
                 </AlertDescription>
               </div>
@@ -135,22 +135,9 @@ export default function ParamsCard({
                   id="live-mode"
                   checked={isLiveMode}
                   onCheckedChange={setIsLiveMode}
-                  aria-label="live mode toggle"
+                  aria-label="Live Mode"
                 />
               </AlertAction>
-              <BorderBeam
-                size={100}
-                colorFrom={isLiveMode ? "var(--color-primary)" : "transparent"}
-                colorTo={isLiveMode ? "var(--color-primary)" : "transparent"}
-                borderWidth={2}
-              />
-              <BorderBeam
-                size={100}
-                colorFrom={isLiveMode ? "var(--color-primary)" : "transparent"}
-                colorTo={isLiveMode ? "var(--color-primary)" : "transparent"}
-                borderWidth={2}
-                delay={3}
-              />
             </Alert>
             <div className="flex flex-col gap-2">
               <Label
@@ -159,8 +146,12 @@ export default function ParamsCard({
               >
                 Width
                 <Tooltip>
-                  <TooltipTrigger aria-label={"width help"} className="ml-2" type="button">
-                    <CircleQuestionMarkIcon size={17}></CircleQuestionMarkIcon>
+                  <TooltipTrigger
+                    aria-label="Width help"
+                    className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                    type="button"
+                  >
+                    <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                   </TooltipTrigger>
                   <TooltipContent>
                     The width of the simulation lattice
@@ -181,8 +172,12 @@ export default function ParamsCard({
               >
                 Height
                 <Tooltip>
-                  <TooltipTrigger aria-label={"height help"} className="ml-2" type="button">
-                    <CircleQuestionMarkIcon size={17}></CircleQuestionMarkIcon>
+                  <TooltipTrigger
+                    aria-label="Height help"
+                    className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                    type="button"
+                  >
+                    <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                   </TooltipTrigger>
                   <TooltipContent>
                     The height of the simulation lattice
@@ -198,7 +193,7 @@ export default function ParamsCard({
                 onChange={(e) => setHeight(e.target.value)}
               />
 
-              <Separator className="my-4 bg-linear-to-r from-transparent via-primary/50 to-transparent dark:via-primary/50" />
+              <Separator className="my-4" />
 
               <Alert className="flex shrink-0 items-center justify-between overflow-hidden rounded-xl border-border p-3!">
                 <div className="space-y-1">
@@ -218,8 +213,7 @@ export default function ParamsCard({
                 </div>
                 <AlertAction className="mt-0 shrink-0">
                   <Switch
-                  
-                  aria-label="draw carbon toggle"
+                    aria-label="Draw carbon"
                     id="draw-carbon"
                     checked={drawingCarbon}
                     onCheckedChange={setDrawingCarbon}
@@ -227,11 +221,15 @@ export default function ParamsCard({
                 </AlertAction>
               </Alert>
               <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
-                <Label className="flex items-center text-sm font-medium">
+                <div className="flex items-center text-sm font-medium">
                   Graphite Lattice
                   <Tooltip>
-                    <TooltipTrigger className="ml-2" type="button">
-                      <CircleQuestionMarkIcon size={17} />
+                    <TooltipTrigger
+                      aria-label="Graphite lattice help"
+                      className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                      type="button"
+                    >
+                      <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                     </TooltipTrigger>
                     <TooltipContent>
                       Adds straight, parallel carbon columns on the substrate,
@@ -240,7 +238,7 @@ export default function ParamsCard({
                       lattice resets the simulation.
                     </TooltipContent>
                   </Tooltip>
-                </Label>
+                </div>
                 <div className="flex flex-col gap-1">
                   <Label
                     htmlFor="graphite-height-input"
@@ -267,7 +265,7 @@ export default function ParamsCard({
                   <div
                     role="radiogroup"
                     aria-labelledby="graphite-angle-label"
-                    className="grid grid-cols-3 gap-1 rounded-full border border-border p-1"
+                    className="grid grid-cols-3 gap-1 rounded-xl border border-border p-1"
                   >
                     {(
                       [
@@ -279,16 +277,33 @@ export default function ParamsCard({
                           "Vertical stacks with empty columns between them (shows intercalation stats)",
                         ],
                       ] as const
-                    ).map(([value, label, hint]) => (
+                    ).map(([value, label, hint], idx, arr) => (
                       <button
                         key={value}
                         type="button"
                         role="radio"
+                        data-angle={value}
                         aria-checked={graphiteAngle === value}
+                        tabIndex={graphiteAngle === value ? 0 : -1}
                         title={hint}
+                        onKeyDown={(e) => {
+                          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+                          e.preventDefault()
+                          const nextIdx =
+                            e.key === "ArrowRight"
+                              ? (idx + 1) % arr.length
+                              : (idx - 1 + arr.length) % arr.length
+                          const nextVal = arr[nextIdx][0]
+                          setGraphiteAngle(nextVal)
+                          ;(
+                            e.currentTarget.parentElement?.querySelector(
+                              `[data-angle="${nextVal}"]`
+                            ) as HTMLButtonElement | null
+                          )?.focus()
+                        }}
                         onClick={() => setGraphiteAngle(value)}
                         className={
-                          "rounded-full px-3 py-2.5 text-sm font-medium transition-colors " +
+                          "min-h-11 rounded-lg px-3 text-sm font-medium transition-colors sm:min-h-9 " +
                           (graphiteAngle === value
                             ? "bg-brand text-brand-foreground"
                             : "text-muted-foreground hover:bg-accent hover:text-accent-foreground")
@@ -302,7 +317,7 @@ export default function ParamsCard({
                 <Button
                   type="button"
                   variant="outline"
-                  className="rounded-full"
+                  className="rounded-xl"
                   onClick={addGraphiteLattice}
                 >
                   Add Graphite Lattice
@@ -317,8 +332,12 @@ export default function ParamsCard({
                     >
                       <span>Carbon Atom Bond Energy</span>
                       <Tooltip>
-                        <TooltipTrigger aria-label={"bond energy help"} className="ml-2" type="button">
-                          <CircleQuestionMarkIcon size={17} />
+                        <TooltipTrigger
+                          aria-label="Carbon bond energy help"
+                          className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                          type="button"
+                        >
+                          <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                         </TooltipTrigger>
                         <TooltipContent>
                           The strength of the bonds between carbon atoms and
@@ -332,6 +351,7 @@ export default function ParamsCard({
                   </div>
                   <Slider
                     id="atom-bond-energy-input"
+                    aria-label="Carbon atom bond energy"
                     min={-2.0}
                     max={0}
                     step={0.01}
@@ -345,7 +365,7 @@ export default function ParamsCard({
                   <Button
                     type="button"
                     variant="outline"
-                    className="flex-1 rounded-full"
+                    className="flex-1 rounded-xl"
                     onClick={clearCarbon}
                   >
                     Clear Carbon ({carbonSites.size})
@@ -353,7 +373,7 @@ export default function ParamsCard({
                   <Button
                     type="button"
                     variant="outline"
-                    className="rounded-full"
+                    className="rounded-xl"
                     onClick={undoCarbonSite}
                     disabled={carbonUndoStack.length === 0}
                   >
@@ -365,7 +385,6 @@ export default function ParamsCard({
               <Separator className="my-4" />
 
               <div className="flex flex-col gap-4">
-                {/* temp */}
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <Label
@@ -374,8 +393,12 @@ export default function ParamsCard({
                     >
                       <span>Temperature (K)</span>
                       <Tooltip>
-                        <TooltipTrigger aria-label={"temperature help"} className="ml-2" type="button">
-                          <CircleQuestionMarkIcon size={17} />
+                        <TooltipTrigger
+                          aria-label="Temperature help"
+                          className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                          type="button"
+                        >
+                          <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                         </TooltipTrigger>
                         <TooltipContent>
                           The temperature being simulated
@@ -387,8 +410,7 @@ export default function ParamsCard({
                     </span>
                   </div>
                   <Slider
-                    
-                  aria-label="temperature input"
+                    aria-label="Temperature (K)"
                     id="temp-input"
                     min={100}
                     max={600}
@@ -398,7 +420,6 @@ export default function ParamsCard({
                   />
                 </div>
 
-                {/* drop rate */}
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <Label
@@ -409,8 +430,12 @@ export default function ParamsCard({
                         Drop Rate (d<sub>0</sub>)
                       </span>
                       <Tooltip>
-                        <TooltipTrigger aria-label={"drop rate help"} className="ml-2" type="button">
-                          <CircleQuestionMarkIcon size={17} />
+                        <TooltipTrigger
+                          aria-label="Drop rate help"
+                          className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                          type="button"
+                        >
+                          <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                         </TooltipTrigger>
                         <TooltipContent>
                           The rate at which atoms spawn
@@ -423,6 +448,7 @@ export default function ParamsCard({
                   </div>
                   <Slider
                     id="drop-rate-input"
+                    aria-label="Drop rate"
                     min={1}
                     max={100000}
                     step={100}
@@ -434,16 +460,18 @@ export default function ParamsCard({
 
               <Separator className="my-4" />
 
-              {/* play options */}
-
               <Label
                 htmlFor="steps-to-run-input"
                 className="flex items-center text-sm font-medium"
               >
                 Steps
                 <Tooltip>
-                  <TooltipTrigger aria-label={"step count help"} className="ml-2" type="button">
-                    <CircleQuestionMarkIcon size={17}></CircleQuestionMarkIcon>
+                  <TooltipTrigger
+                    aria-label="Step count help"
+                    className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                    type="button"
+                  >
+                    <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                   </TooltipTrigger>
                   <TooltipContent>
                     The amount of steps that will be run upon starting the
@@ -466,8 +494,12 @@ export default function ParamsCard({
               >
                 Update Frequency (steps)
                 <Tooltip>
-                  <TooltipTrigger aria-label={"update interval help"} className="ml-2" type="button">
-                    <CircleQuestionMarkIcon size={17}></CircleQuestionMarkIcon>
+                  <TooltipTrigger
+                    aria-label="Update interval help"
+                    className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                    type="button"
+                  >
+                    <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                   </TooltipTrigger>
                   <TooltipContent>
                     How many simulated steps run between each visual and chart
@@ -491,8 +523,12 @@ export default function ParamsCard({
               >
                 Seed (optional)
                 <Tooltip>
-                  <TooltipTrigger aria-label={"seed help"} className="ml-2" type="button">
-                    <CircleQuestionMarkIcon size={17}></CircleQuestionMarkIcon>
+                  <TooltipTrigger
+                    aria-label="Seed help"
+                    className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                    type="button"
+                  >
+                    <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                   </TooltipTrigger>
                   <TooltipContent>
                     Fix the RNG seed to reproduce an identical run. Leave blank
@@ -509,19 +545,18 @@ export default function ParamsCard({
                 onChange={(e) => setSeed(e.target.value)}
               />
 
-              {/* advanced options */}
-
               <Collapsible className="w-full rounded-md">
-                <CollapsibleTrigger className="w-full">
-                  <Marker variant="separator" className="my-2 w-full">
-                    <MarkerContent className="flex items-center gap-2">
-                      Advanced <ChevronDownIcon />
-                    </MarkerContent>
-                  </Marker>
+                <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-center sm:min-h-9">
+                  <span className="flex w-full items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="inline-flex items-center gap-1.5 px-1">
+                      Advanced <ChevronDownIcon aria-hidden="true" className="h-4 w-4" />
+                    </span>
+                    <span className="h-px flex-1 bg-border" />
+                  </span>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="flex flex-col gap-4">
-                    {/* bonded energy */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <Label
@@ -532,13 +567,16 @@ export default function ParamsCard({
                             Bonded Energy e<sub>0</sub> (eV)
                           </span>
                           <Tooltip>
-                            <TooltipTrigger aria-label={"bonded energy help"} className="ml-2" type="button">
-                              <CircleQuestionMarkIcon size={17} />
+                            <TooltipTrigger
+                              aria-label="Bonded energy help"
+                              className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                              type="button"
+                            >
+                              <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                             </TooltipTrigger>
                             <TooltipContent>
-                              The energy stored in bonds between atoms; Farther
-                              negative values make bonds atoms&apos; bonds
-                              stronger
+                              The energy stored in bonds between atoms; more
+                              negative values make bonds stronger
                             </TooltipContent>
                           </Tooltip>
                         </Label>
@@ -548,6 +586,7 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="bonded-energy-input"
+                        aria-label="Bonded energy (eV)"
                         min={-2.0}
                         max={0}
                         step={0.01}
@@ -558,7 +597,6 @@ export default function ParamsCard({
                       />
                     </div>
 
-                    {/* atom-substrate energy */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <Label
@@ -569,12 +607,16 @@ export default function ParamsCard({
                             Atom-substrate e<sub>1</sub> (eV)
                           </span>
                           <Tooltip>
-                            <TooltipTrigger aria-label={"atom substrate bond energy help"} className="ml-2" type="button">
-                              <CircleQuestionMarkIcon size={17} />
+                            <TooltipTrigger
+                              aria-label="Atom-substrate bond energy help"
+                              className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                              type="button"
+                            >
+                              <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                             </TooltipTrigger>
                             <TooltipContent>
                               The energy stored in bonds between atoms and the
-                              substrate; Being more negative than the bonded
+                              substrate; being more negative than the bonded
                               energy promotes vertical growth
                             </TooltipContent>
                           </Tooltip>
@@ -585,6 +627,7 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="atom-substrate-input"
+                        aria-label="Atom-substrate energy (eV)"
                         min={-2.0}
                         max={0}
                         step={0.01}
@@ -595,17 +638,22 @@ export default function ParamsCard({
                       />
                     </div>
 
-                    {/* free att freq */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <Label
                           htmlFor="free-att-freq-input"
                           className="flex items-center text-sm font-medium"
                         >
-                          <span>Free Attempt Freq. (v_f)</span>
+                          <span>
+                            Free Attempt Freq. (&nu;<sub>f</sub>)
+                          </span>
                           <Tooltip>
-                            <TooltipTrigger aria-label={"free attempt frequency help"} className="ml-2" type="button">
-                              <CircleQuestionMarkIcon size={17} />
+                            <TooltipTrigger
+                              aria-label="Free attempt frequency help"
+                              className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                              type="button"
+                            >
+                              <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                             </TooltipTrigger>
                             <TooltipContent>
                               Vibrational frequency of isolated surface atoms
@@ -619,6 +667,7 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="free-att-freq-input"
+                        aria-label="Free attempt frequency"
                         min={1e8}
                         max={1e10}
                         step={1e8}
@@ -629,17 +678,22 @@ export default function ParamsCard({
                       />
                     </div>
 
-                    {/* dep att freq */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <Label
                           htmlFor="dep-att-freq-input"
                           className="flex items-center text-sm font-medium"
                         >
-                          <span>Dep. Attempt Freq. (v_d)</span>
+                          <span>
+                            Dep. Attempt Freq. (&nu;<sub>d</sub>)
+                          </span>
                           <Tooltip>
-                            <TooltipTrigger aria-label={"deposition attempt frequency help"} className="ml-2" type="button">
-                              <CircleQuestionMarkIcon size={17} />
+                            <TooltipTrigger
+                              aria-label="Deposited attempt frequency help"
+                              className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                              type="button"
+                            >
+                              <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                             </TooltipTrigger>
                             <TooltipContent>
                               Vibrational frequency of bonded surface atoms that
@@ -653,30 +707,36 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="dep-att-freq-input"
+                        aria-label="Deposited attempt frequency"
                         min={1e8}
-                        max={5e9}
+                        max={1e10}
                         step={1e8}
                         value={[depAttFreq]}
                         onValueChange={(val: number[]) => setDepAttFreq(val[0])}
                       />
                     </div>
 
-                    {/* pass att freq */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <Label
                           htmlFor="pass-att-freq-input"
                           className="flex items-center text-sm font-medium"
                         >
-                          <span>Passivation Attempt Freq. (v_p)</span>
+                          <span>
+                            Passivation Attempt Freq. (&nu;<sub>p</sub>)
+                          </span>
                           <Tooltip>
-                            <TooltipTrigger aria-label={"passivation attempt frequency help"} className="ml-2" type="button">
-                              <CircleQuestionMarkIcon size={17} />
+                            <TooltipTrigger
+                              aria-label="Passivation attempt frequency help"
+                              className="ml-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground sm:size-6"
+                              type="button"
+                            >
+                              <CircleQuestionMarkIcon aria-hidden="true" size={16} />
                             </TooltipTrigger>
                             <TooltipContent>
                               Flat rate at which an exposed deposited atom
                               (with at least one empty neighbor) converts to
-                              passivated -- no energy barrier
+                              passivated with no energy barrier
                             </TooltipContent>
                           </Tooltip>
                         </Label>
@@ -686,6 +746,7 @@ export default function ParamsCard({
                       </div>
                       <Slider
                         id="pass-att-freq-input"
+                        aria-label="Passivation attempt frequency"
                         min={0}
                         max={1e6}
                         step={1e2}
@@ -700,22 +761,22 @@ export default function ParamsCard({
               </Collapsible>
             </div>
           </div>
-          <CardFooter className="mt-auto! flex gap-2 p-0">
+          <CardFooter className="mt-auto! flex flex-wrap gap-2 p-0">
             <Button
               type="submit"
               variant="default"
-              className="h-10 flex-5 rounded-3xl hover:bg-primary/90"
+              className="flex-5 rounded-xl bg-brand-strong text-primary-foreground hover:bg-brand-strong/90"
               disabled={!wasmModule}
             >
               {wasmModule
                 ? "Run " + (Number(stepsToRun) || 0).toLocaleString() + " steps"
-                : "Loading WASM..."}
+                : "Loading simulator..."}
             </Button>
             {isPaused ? (
               <Button
                 type="button"
                 variant="outline"
-                className="h-10 flex-1"
+                className="flex-1 rounded-xl"
                 onClick={handleResumeSim}
                 disabled={!wasmModule}
               >
@@ -725,7 +786,7 @@ export default function ParamsCard({
               <Button
                 type="button"
                 variant="outline"
-                className="h-10 flex-1"
+                className="flex-1 rounded-xl"
                 onClick={handlePauseSim}
                 disabled={!wasmModule || !isRunning}
               >
@@ -735,35 +796,37 @@ export default function ParamsCard({
             <Button
               type="button"
               variant="destructive"
-              className="h-10 flex-1"
+              className="flex-1 rounded-xl"
               onClick={handleStopSim}
               disabled={!wasmModule || (!isRunning && !isPaused)}
             >
               Stop
             </Button>
           </CardFooter>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="continue-steps-input" className="sr-only">
+          <div className="space-y-1">
+            <Label htmlFor="continue-steps-input" className="text-xs text-muted-foreground">
               Steps to continue
             </Label>
-            <Input
-              id="continue-steps-input"
-              type="number"
-              min={1}
-              className="h-10 flex-1 rounded-xl"
-              value={continueSteps}
-              onChange={(e) => setContinueSteps(e.target.value)}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 flex-1 rounded-3xl"
-              onClick={continueSim}
-              disabled={!canContinue}
-              title="Run more steps on the current simulation without restarting"
-            >
-              Continue {(Number(continueSteps) || 0).toLocaleString()} steps
-            </Button>
+            <div className="flex items-center gap-2">
+              <Input
+                id="continue-steps-input"
+                type="number"
+                min={1}
+                className="flex-1 rounded-xl"
+                value={continueSteps}
+                onChange={(e) => setContinueSteps(e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={continueSim}
+                disabled={!canContinue}
+                title="Run more steps on the current simulation without restarting"
+              >
+                Continue {(Number(continueSteps) || 0).toLocaleString()} steps
+              </Button>
+            </div>
           </div>
         </Card>
       </form>

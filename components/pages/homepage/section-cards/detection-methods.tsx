@@ -47,17 +47,18 @@ export default function DetectionSection() {
       >
         <div>
           <p className="text-sm font-semibold text-foreground">
-            Nine techniques, 28 peer-reviewed papers
+            13 detection techniques, 44 peer-reviewed papers
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             The References page covers these four plus TEM, neutron imaging,
-            AFM, impedance spectroscopy, and ultrasound, with links to the
-            original studies.
+            AFM, NMR/MRI, impedance spectroscopy, voltage relaxation,
+            ultrasound, embedded sensors, and titration gas chromatography,
+            with links to the original studies and reviews.
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand">
           Browse all references
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
         </span>
       </Link>
     </div>

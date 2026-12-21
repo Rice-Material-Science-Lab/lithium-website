@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
-// Shape of get_intercalation_json() (lithium-kmc "Stage 5", PR #78). All
-// per-column arrays are parallel to gap_columns.
+// Shape returned by get_intercalation_json(); per-column arrays align with gap_columns.
 export type IntercalationStats = {
   gap_columns: number[]
   capacities: number[]
@@ -26,9 +25,7 @@ export type IntercalationStats = {
   saturated_columns: number[]
 }
 
-// Minimal structural slice of the WASM module this reader needs. The two
-// functions are optional: builds older than PR #78 don't export them, and a
-// browser can still be holding one of those in its cache.
+// Optional so older cached WASM builds degrade cleanly.
 type IntercalationModule = {
   _get_intercalation_json?: () => number
   _get_intercalation_json_len?: () => number
@@ -59,14 +56,8 @@ function isIntercalationStats(v: unknown): v is IntercalationStats {
   )
 }
 
-// Reads and validates the intercalation JSON. Returns null for an old build,
-// an uninitialized simulation, or a malformed frame.
-// - Pointer and length are each read exactly once: every call to
-//   _get_intercalation_json() rebuilds the C++ string and may move it, so a
-//   second call would invalidate the first pointer.
-// - The memory buffer is fetched AFTER those calls: building the string can
-//   grow the WASM heap (ALLOW_MEMORY_GROWTH), which detaches any
-//   ArrayBuffer obtained before it.
+// Read pointer and length once, then fetch the buffer after the calls:
+// ALLOW_MEMORY_GROWTH can detach any ArrayBuffer obtained earlier.
 export function readIntercalationStats(
   mod: unknown,
   getBuffer: () => ArrayBuffer | null
@@ -102,13 +93,7 @@ export type IntercalationTotals = {
   plating: number
 }
 
-// The Stage 5 totals computed in JS from a lattice the page already holds,
-// in one O(nx*ny) pass. Same rules as get_intercalation_json in
-// lithium-kmc dfe1964 (periodic x, capacity = rows where a neighbouring
-// column holds carbon; no fixed-capacity override, which the site can't
-// set). Used for the cheap per-frame history; the WASM stays the source of
-// truth for the table, and the page cross-checks the two whenever it reads
-// the WASM.
+// Same counting rules as get_intercalation_json() for cheap per-frame history.
 export function intercalationTotals(
   lattice: ArrayLike<number>,
   nx: number,
@@ -313,7 +298,7 @@ export default function IntercalationPanel({
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 rounded-full"
+            className="rounded-xl"
             onClick={onRefresh}
             disabled={!supported || !hasRun}
           >
@@ -337,7 +322,7 @@ export default function IntercalationPanel({
               <div
                 role="radiogroup"
                 aria-label="Intercalation view"
-                className="flex rounded-full border border-border p-0.5 text-xs"
+                className="flex rounded-xl border border-border p-0.5 text-xs"
               >
                 {(
                   [
@@ -350,9 +335,23 @@ export default function IntercalationPanel({
                     type="button"
                     role="radio"
                     aria-checked={view === value}
+                    tabIndex={view === value ? 0 : -1}
+                    data-view={value}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault()
+                        const next = value === "columns" ? "history" : "columns"
+                        setView(next)
+                        ;(
+                          e.currentTarget.parentElement?.querySelector(
+                            `[data-view="${next}"]`
+                          ) as HTMLButtonElement | null
+                        )?.focus()
+                      }
+                    }}
                     onClick={() => setView(value)}
                     className={
-                      "rounded-full px-2.5 py-2 font-medium transition-colors " +
+                      "min-h-11 rounded-lg px-2.5 font-medium transition-colors sm:min-h-8 " +
                       (view === value
                         ? "bg-brand text-brand-foreground"
                         : "text-muted-foreground hover:text-foreground")
@@ -366,7 +365,7 @@ export default function IntercalationPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-full"
+                className="rounded-xl"
                 onClick={onExportHistory}
                 disabled={history.length === 0}
               >
@@ -379,16 +378,24 @@ export default function IntercalationPanel({
               <HistoryChart data={history} />
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Intercalation gap columns table"
+              className="min-h-0 flex-1 overflow-auto rounded-xl border border-border"
+            >
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-primary/30">
+                <caption className="sr-only">
+                  Intercalated and plated lithium atoms per gap column
+                </caption>
+                <thead className="sticky top-0 bg-muted text-foreground">
                   <tr>
-                    <th className="p-1 text-left">Column x</th>
-                    <th className="p-1 text-left">Capacity</th>
-                    <th className="p-1 text-left">Li atoms</th>
-                    <th className="p-1 text-left">Intercalated</th>
-                    <th className="p-1 text-left">Plating</th>
-                    <th className="w-1/4 p-1 text-left">Fill</th>
+                    <th scope="col" className="p-2 text-left">Column x</th>
+                    <th scope="col" className="p-2 text-left">Capacity</th>
+                    <th scope="col" className="p-2 text-left">Li atoms</th>
+                    <th scope="col" className="p-2 text-left">Intercalated</th>
+                    <th scope="col" className="p-2 text-left">Plating</th>
+                    <th scope="col" className="w-1/4 p-2 text-left">Fill</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -400,7 +407,7 @@ export default function IntercalationPanel({
                     return (
                       <tr
                         key={x}
-                        className="border-t border-border hover:bg-primary/5 dark:border-border dark:hover:bg-primary/5"
+                        className="border-t border-border hover:bg-muted/50"
                       >
                         <td className="p-1 tabular-nums">{x}</td>
                         <td className="p-1 tabular-nums">{cap}</td>

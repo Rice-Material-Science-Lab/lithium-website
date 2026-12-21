@@ -34,8 +34,8 @@
   --accent: #e9eaea;
   --accent-foreground: var(--rice-blue);
   --border: color-mix(in srgb, var(--rice-gray) 25%, transparent);
-  --input: color-mix(in srgb, var(--rice-gray) 35%, transparent);
-  --ring: var(--rice-gray);
+  --input: #858788;
+  --ring: var(--rice-blue);
   --chart-1: #9fddf9; /* Rice Bright Blue */
   --chart-2: #4d9ad4; /* Rice Medium Blue */
   --chart-3: #0a509e; /* Rice Rich Blue */
@@ -54,10 +54,10 @@
   --brand: var(--rice-blue);                 /* accent text/icons */
   --brand-foreground: #ffffff;
   --brand-strong: var(--rice-blue);          /* solid feature panels */
-  /* status: Rice accents, darkened toward Rice greens/Midnight for AA text */
-  --success: color-mix(in srgb, #359245 75%, #00432c);   /* Grass -> Tree Green */
-  --warning: color-mix(in srgb, #e9a139 60%, var(--midnight-blue)); /* Warm Yellow */
-  --caution: #c04829;                        /* Brick Red */
+  /* status: Rice accents darkened to pass WCAG AA text contrast on both surfaces */
+  --success: color-mix(in srgb, #359245 62%, #00432c);   /* Grass -> Tree Green */
+  --warning: color-mix(in srgb, #e9a139 50%, var(--midnight-blue)); /* Warm Yellow */
+  --caution: #a83b20;                        /* Brick Red darkened for tinted badges */
   --destructive: #68132e;                    /* Burgundy */
   --destructive-foreground: #ffffff;
   /* content over photos / video / scrims (same in both themes) */
@@ -66,7 +66,7 @@
   /* simulator lattice + diagrams (match the sim, videos and icons) */
   --lattice-empty: #e5e7eb;
   --lattice-free: #2563eb;
-  --lattice-deposited: #f97316;
+  --lattice-deposited: #ea580c;
   --lattice-substrate: #6b7280;
   --lattice-passivated: #16a34a;
   --lattice-carbon: #dc2626;
@@ -75,7 +75,7 @@
   --diagram-aluminum: #9ca3af;
   --diagram-ion: #e9a139;                    /* Rice Warm Yellow */
   --diagram-ion-stroke: #c04829;             /* Rice Brick Red */
-  --diagram-electron: #4d9ad4;               /* Rice Medium Blue */
+  --diagram-electron: #1d5fa7;               /* Rice Medium Blue darkened for AA text */
   --diagram-cathode: #0a509e;                /* Rice Rich Blue */
 }
 
@@ -98,8 +98,8 @@
   --accent: #0b2a63;
   --accent-foreground: #f4f5f5;
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: var(--rice-gray);
+  --input: #5c6d87;
+  --ring: #9fddf9;
   --chart-1: #9fddf9; /* Rice Bright Blue */
   --chart-2: #4d9ad4; /* Rice Medium Blue */
   --chart-3: #0a509e; /* Rice Rich Blue */
@@ -213,9 +213,29 @@
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  :is(
+      a[href],
+      button:not(:disabled),
+      summary,
+      select:not(:disabled),
+      label[for],
+      label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)),
+      input[type="checkbox"]:not(:disabled),
+      input[type="radio"]:not(:disabled),
+      [role="button"]:not([aria-disabled="true"]),
+      [role="tab"]:not([aria-disabled="true"]),
+      [role="switch"]:not([aria-disabled="true"])
+    ) {
     cursor: pointer;
+  }
+  :is(
+      button:disabled,
+      input:disabled,
+      select:disabled,
+      textarea:disabled,
+      [aria-disabled="true"]
+    ) {
+    cursor: not-allowed;
   }
   dialog:modal {
     overscroll-behavior: contain;

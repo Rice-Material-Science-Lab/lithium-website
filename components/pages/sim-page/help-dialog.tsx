@@ -20,7 +20,7 @@ export default function HelpDialog({
       <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <HelpCircle size={18} className="text-brand" />
+            <HelpCircle aria-hidden="true" size={18} className="text-brand" />
             How the simulator works
           </DialogTitle>
           <DialogDescription>
@@ -31,7 +31,7 @@ export default function HelpDialog({
         <div className="-mx-4 max-h-[50vh] overflow-y-auto px-4">
           <div className="flex flex-col gap-6 text-sm">
             <section>
-              <h4 className="mb-2 font-semibold">Overview</h4>
+              <h3 className="mb-2 font-semibold">Overview</h3>
               <p className="text-muted-foreground">
                 This simulates lithium electrodeposition on a 2D hexagonal
                 lattice using Kinetic Monte Carlo (KMC): atoms drop onto the
@@ -43,47 +43,47 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Lattice cell states</h4>
+              <h3 className="mb-2 font-semibold">Lattice cell states</h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="flex items-start gap-2">
-                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-empty" />
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full border border-border bg-lattice-empty" />
                   <span>
-                    <span className="font-medium">Empty</span> &mdash;
+                    <span className="font-medium">Empty</span>:
                     unoccupied site.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-free" />
                   <span>
-                    <span className="font-medium">Free</span> &mdash; mobile
+                    <span className="font-medium">Free</span>: mobile
                     atom, not yet bonded to a neighbor.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-deposited" />
                   <span>
-                    <span className="font-medium">Deposited</span> &mdash;
+                    <span className="font-medium">Deposited</span>:
                     bonded to at least one neighbor.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-substrate" />
                   <span>
-                    <span className="font-medium">Substrate</span> &mdash; the
+                    <span className="font-medium">Substrate</span>: the
                     fixed bottom row atoms grow from.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-passivated" />
                   <span>
-                    <span className="font-medium">Passivated</span> &mdash; a
-                    deposited atom coated by SEI; can revert via de-passivation.
+                    <span className="font-medium">Passivated</span>: a
+                    deposited atom coated by SEI.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-lattice-carbon" />
                   <span>
-                    <span className="font-medium">Carbon</span> &mdash; a
+                    <span className="font-medium">Carbon</span>: a
                     user-drawn graphite anode site.
                   </span>
                 </div>
@@ -91,105 +91,98 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Core parameters</h4>
+              <h3 className="mb-2 font-semibold">Core parameters</h3>
               <ul className="flex flex-col gap-2 text-muted-foreground">
                 <li>
                   <span className="font-medium text-foreground">
                     Width / Height
-                  </span>{" "}
-                  &mdash; lattice dimensions in cells.
+                  </span>
+                  : lattice dimensions in cells.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
                     Temperature (K)
-                  </span>{" "}
-                  &mdash; sets the Boltzmann factor in every rate; higher T
+                  </span>
+                  : sets the Boltzmann factor in every rate; higher T
                   makes energy differences matter less.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
                     Drop Rate (d&#8320;)
-                  </span>{" "}
-                  &mdash; how often new atoms spawn at the top row.
+                  </span>
+                  : how often new atoms spawn at the top row.
                 </li>
                 <li>
-                  <span className="font-medium text-foreground">Steps</span>{" "}
-                  &mdash; total KMC steps to run when you press Run.
+                  <span className="font-medium text-foreground">Steps</span>
+                  : total KMC steps to run when you press Run.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
                     Update Frequency
-                  </span>{" "}
-                  &mdash; how many steps run between each visual/chart refresh;
+                  </span>
+                  : how many steps run between each visual/chart refresh;
                   lower values show short-lived states (like Free) more often,
                   at a performance cost.
                 </li>
                 <li>
-                  <span className="font-medium text-foreground">Seed</span>{" "}
-                  &mdash; fixes the RNG for a reproducible run; leave blank for
+                  <span className="font-medium text-foreground">Seed</span>
+                  : fixes the RNG for a reproducible run; leave blank for
                   a random seed each time.
                 </li>
               </ul>
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Advanced parameters</h4>
+              <h3 className="mb-2 font-semibold">Advanced parameters</h3>
               <ul className="flex flex-col gap-2 text-muted-foreground">
                 <li>
                   <span className="font-medium text-foreground">
                     Bonded Energy e&#8320;
-                  </span>{" "}
-                  &mdash; atom-atom bond strength; more negative = stronger
-                  bonds = slower diffusion.
+                  </span>
+                  : atom-atom bond strength; more negative means stronger
+                  bonds and slower diffusion.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
                     Atom-substrate e&#8321;
-                  </span>{" "}
-                  &mdash; bond strength to the substrate; more negative than
+                  </span>
+                  : bond strength to the substrate; more negative than
                   e&#8320; promotes vertical growth.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
-                    Free / Dep. Attempt Freq. (v_f, v_d)
-                  </span>{" "}
-                  &mdash; how often free vs. bonded atoms attempt to hop.
+                    Free / Dep. Attempt Freq. (&nu;&#8342;, &nu;&#8344;)
+                  </span>
+                  : how often free vs. bonded atoms attempt to hop.
                 </li>
                 <li>
                   <span className="font-medium text-foreground">
-                    Passivation Attempt Freq. (v_p)
-                  </span>{" "}
-                  &mdash; governs how readily exposed deposited atoms get coated
+                    Passivation Attempt Freq. (&nu;&#8346;)
+                  </span>
+                  : governs how readily exposed deposited atoms get coated
                   by SEI.
-                </li>
-                <li>
-                  <span className="font-medium text-foreground">
-                    De-passivation Attempt Freq. / Barrier (v_dp, E_dp)
-                  </span>{" "}
-                  &mdash; governs SEI breakdown, reverting Passivated back to
-                  Deposited.
                 </li>
               </ul>
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">
+              <h3 className="mb-2 font-semibold">
                 Drawing carbon (graphite anode)
-              </h4>
+              </h3>
               <p className="text-muted-foreground">
                 Toggle{" "}
                 <span className="font-medium text-foreground">Draw Carbon</span>
-                , pick a species swatch, then click lattice cells to mark them
-                as anode sites before pressing Run. Each species has its own
-                independently tunable bond energy slider. Use{" "}
+                , then click or drag lattice cells to mark them as anode sites
+                before pressing Run. The{" "}
                 <span className="font-medium text-foreground">
                   Add Graphite Lattice
                 </span>{" "}
-                places straight carbon columns along the substrate (one lattice
-                line apart, all the same height, 15 atoms by default) at 60&deg;
-                (touching atoms) or 30&deg; (atoms one lattice step apart).
-                Drawing or clearing the lattice resets the simulation, so the
-                carbon is always the starting condition. Use{" "}
+                control places straight carbon columns along the substrate (one
+                lattice line apart, all the same height, 15 atoms by default) at
+                90&deg; (vertical columns with gaps), 60&deg; (touching atoms),
+                or 30&deg; (atoms one lattice step apart). Drawing or clearing
+                the lattice resets the simulation so the carbon is always the
+                starting condition. Use{" "}
                 <span className="font-medium text-foreground">Undo</span> or{" "}
                 <span className="font-medium text-foreground">
                   Clear Carbon
@@ -199,10 +192,10 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Live Mode</h4>
+              <h3 className="mb-2 font-semibold">Live Mode</h3>
               <p className="text-muted-foreground">
-                When enabled, changing any slider (including carbon energies,
-                Steps, and Update Frequency) applies instantly to a running
+                When enabled, changing any slider (including carbon bond energy,
+                Steps, and Update Frequency) applies immediately to a running
                 simulation instead of requiring a restart. Carbon sites you add
                 or remove while Live Mode is on are also pushed to the running
                 sim immediately.
@@ -210,7 +203,7 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Presets</h4>
+              <h3 className="mb-2 font-semibold">Presets</h3>
               <p className="text-muted-foreground">
                 <span className="font-medium text-foreground">
                   Dense growth
@@ -221,9 +214,9 @@ export default function HelpDialog({
                 </span>
                 , and{" "}
                 <span className="font-medium text-foreground">SEI-heavy</span>{" "}
-                are ready-made parameter sets that produce visually distinct
-                growth regimes &mdash; a fast way to explore the model without
-                hand-tuning every slider.
+                are ready-made parameter sets that produce distinct growth
+                regimes so you can explore the model without tuning every slider
+                by hand.
               </p>
               <p className="mt-2 text-muted-foreground">
                 <span className="font-medium text-foreground">
@@ -232,33 +225,27 @@ export default function HelpDialog({
                 sets the drop rate to 10,000, the carbon bond to &minus;0.35 eV,
                 and places a vertical (90&deg;) graphite lattice 15 atoms tall.
                 Temperature, the lithium bond energies, and the attempt
-                frequencies stay at their page defaults. On a 24&times;16
-                lattice with columns 8 atoms tall (gallery capacity 96), that
-                carbon bond together with a 0.30 eV gallery barrier left about
-                65&ndash;70% of the lithium outside the galleries at this drop
-                rate, and the galleries were far from full. The barrier is part
-                of the simulation engine.
+                frequencies stay at their page defaults. In a preliminary
+                internal test sweep, this carbon bond and the engine&apos;s
+                gallery barrier produced visible plating outside the galleries
+                before they filled.
               </p>
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Batch Run</h4>
+              <h3 className="mb-2 font-semibold">Batch Run</h3>
               <p className="text-muted-foreground">
                 Sweeps Temperature or Drop Rate across a Min&ndash;Max range
                 over several independent runs (each with its own random seed),
                 holding everything else fixed. Useful for seeing how fill % or
-                passivation trends with one parameter. Results are exportable as
-                CSV, and the panel can be collapsed with the &times; button when
-                you don&apos;t need it.
+                passivation trends with one parameter. Results appear in the
+                Batch Run tab and can be exported as CSV.
               </p>
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Grid controls</h4>
+              <h3 className="mb-2 font-semibold">Grid controls</h3>
               <ul className="flex flex-col gap-2 text-muted-foreground">
-                <li>
-                  Click-drag the lattice to pan; scroll to adjust scale.
-                </li>
                 <li>
                   Click any cell (outside of Draw Carbon mode) to inspect its
                   state and coordination number.
@@ -293,7 +280,7 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Exporting data</h4>
+              <h3 className="mb-2 font-semibold">Exporting data</h3>
               <p className="text-muted-foreground">
                 Use{" "}
                 <span className="font-medium text-foreground">
@@ -311,11 +298,11 @@ export default function HelpDialog({
             </section>
 
             <section>
-              <h4 className="mb-2 font-semibold">Intercalation</h4>
+              <h3 className="mb-2 font-semibold">Intercalation</h3>
               <p className="text-muted-foreground">
                 Empty lattice columns right beside a carbon column are gap
                 columns. Li atoms in a gap column count as intercalated up to
-                the column&apos;s capacity (the height of the neighbouring
+                the column&apos;s capacity (the height of the neighboring
                 carbon); any above that count as plating. Carbon has to stand in
                 vertical columns for gaps to exist: use the 90&deg; graphite
                 lattice, or draw columns by hand.

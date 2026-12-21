@@ -7,6 +7,7 @@ import {
   stepCountIs,
 } from "ai"
 import { z } from "zod"
+import { clientIp, createRateLimiter } from "@/lib/rate-limit"
 
 export const maxDuration = 30
 
@@ -16,63 +17,19 @@ simulator, made by a student team in collaboration with Professor Ming Tang's Me
 Materials Science Group at Rice University (the team itself is not part of Rice). Answer questions about the simulation, its parameters, and general
 lithium battery / dendrite science concisely and helpfully. Only help with topics related to this site: batteries, electrochemistry, materials science, the simulator and how the site works. If asked something unrelated, briefly and politely say you can only help with questions about batteries and this simulator. Feel free to use markdown, but avoid large headers as your response is being placed in a small window. Do not include the code in your answers, rather explain what it does in natural language if possible.`
 
-// ---------------------------------------------------------------------------
-// Abuse limits. This route calls a paid model on the lab's API key and is
-// public, so cap how often one visitor can call it and how much they can send.
-// ---------------------------------------------------------------------------
-
-/** Longest single user message accepted, in characters. */
+// Public route backed by the lab's API key; cap rate and payload size.
 const MAX_USER_MESSAGE_CHARS = 2_000
-/** Most messages of history sent to the model; older ones are dropped. */
 const MAX_HISTORY_MESSAGES = 20
-/**
- * Size budget for the whole history (JSON characters). Tool results that
- * fetch source files are large, so older turns are dropped to stay under it.
- */
+// Cap serialized history because source-file tool results can be large.
 const MAX_HISTORY_CHARS = 150_000
-/** Cap on the length of each answer. */
 const MAX_OUTPUT_TOKENS = 1_024
-
-/** Requests allowed per visitor (by IP) in each window. */
 const RATE_LIMIT_REQUESTS = 10
 const RATE_LIMIT_WINDOW_MS = 60_000
 
-// In-memory and per server instance, so it is best-effort: it stops a single
-// client hammering the route, not a distributed attack. For a hard limit, add
-// a Vercel Firewall rate-limit rule on /api/chat or a shared store (e.g. KV).
-const hits = new Map<string, number[]>()
-
-function rateLimited(ip: string): { limited: boolean; retryAfterS: number } {
-  const now = Date.now()
-  const recent = (hits.get(ip) ?? []).filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS
-  )
-  if (recent.length >= RATE_LIMIT_REQUESTS) {
-    hits.set(ip, recent)
-    const retryAfterS = Math.ceil(
-      (RATE_LIMIT_WINDOW_MS - (now - recent[0])) / 1000
-    )
-    return { limited: true, retryAfterS: Math.max(1, retryAfterS) }
-  }
-  recent.push(now)
-  hits.set(ip, recent)
-  // Keep the map from growing without bound on a long-lived instance.
-  if (hits.size > 5_000) {
-    for (const [key, times] of hits) {
-      if (times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) hits.delete(key)
-    }
-  }
-  return { limited: false, retryAfterS: 0 }
-}
-
-function clientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for")
-  return (
-    forwarded?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "unknown"
-  )
-}
+const rateLimited = createRateLimiter({
+  maxRequests: RATE_LIMIT_REQUESTS,
+  windowMs: RATE_LIMIT_WINDOW_MS,
+})
 
 function textLength(message: UIMessage): number {
   let n = 0

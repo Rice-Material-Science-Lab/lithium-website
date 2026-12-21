@@ -1,11 +1,4 @@
-/**
- * Team data for the About page.
- *
- * Scroll to line 50 and edit (photos go in `public/team/`)
- * You can put `public/team/ming-tang.jpg` which are referenced as `/team/ming-tang.jpg`.
- * Portrait photos (4:5 or 3:4) look best
- * If you don't want a photo, you can leave `photo` out to show an initials monogram instead
- */
+// Team data for the About page. Optional photos live in public/team/.
 
 export interface TeamLink {
   kind: "email" | "website" | "scholar" | "linkedin" | "github"
@@ -15,8 +8,8 @@ export interface TeamLink {
 export interface TeamMember {
   name: string
   role: string
-  contribution: string //a line to show what you did
-  bio: string //longer bio that is shown when the card is opened
+  contribution: string
+  bio: string
   photo?: string
   focus?: string[]
   links?: TeamLink[]
@@ -53,7 +46,7 @@ export const team: TeamMember[] = [
     role: "Student Research Assistant",
     contribution:
       "Created much of the original design and architecture for the website.",
-    bio: "I'm a student at the Spring Branch Academic Institute; I developed much of the original user interface, especially the sim page, and worked with Andrew to conceptualize and then realize the architecture behind the WASM/C++ integration. I am also the leading organizer on Github. In the future, I plan to study physics and pioneer modern quantum technology.",
+    bio: "I'm a student at the Spring Branch Academic Institute; I developed much of the original user interface, especially the sim page, and worked with Andrew to conceptualize and realize the architecture behind the WASM/C++ integration. I am also the leading organizer on GitHub. In the future, I plan to study physics and quantum technology.",
     focus: [
       "Web design",
       "WASM integration",
@@ -67,7 +60,7 @@ export const team: TeamMember[] = [
     name: "Faye Tang",
     role: "Student Research Assistant",
     contribution:
-      "Designed the site's overall design and structure, and extended the LKMC model.",
+      "Created the site's overall layout and structure, and extended the LKMC model.",
     bio: "I'm a student at Clements High School, class of 2027. I came up with the overall design and structure of Battery Dendrites, mapping out how each page would guide readers from battery basics through to the simulation. On the research side, I developed a more efficient version of the lab's lattice kinetic Monte Carlo (LKMC) model to realistically simulate dendrite formation, and I built the Homepage, Library, and References pages. I plan to study materials science and engineering, working closely with technology to advance sustainability.",
     focus: [
       "Site structure",
@@ -81,10 +74,9 @@ export const team: TeamMember[] = [
   {
     name: "Nelson Tang",
     role: "Student Research Assistant",
-    contribution: "...",
-    bio: ".....",
+    contribution: "Education content and dendrite detection methods (bio coming soon).",
+    bio: "Bio coming soon.",
     focus: ["Education", "Detection methods"],
-    links: [{ kind: "email", href: "johndoe@gmail.com" }],
   },
   {
     name: "Andrew Xu",

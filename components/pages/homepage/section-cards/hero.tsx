@@ -81,17 +81,17 @@ export default function Hero() {
           >
             <a
               href="#basics"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30 active:scale-98"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90 active:scale-98"
             >
               Start learning
-              <ArrowDown className="h-4 w-4" aria-hidden />
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </a>
             <Link
               href="/sim"
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-sm font-semibold text-foreground backdrop-blur transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:bg-card active:scale-98"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card/90 px-6 text-sm font-semibold text-foreground backdrop-blur transition-colors hover:border-brand/50 hover:bg-card active:scale-98"
             >
               Open the simulator
-              <ArrowRight className="h-4 w-4" aria-hidden />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </motion.div>
         </div>
@@ -103,7 +103,7 @@ export default function Hero() {
         aria-label={
           videoPaused ? "Play background simulation video" : "Pause background simulation video"
         }
-        className="absolute right-6 bottom-6 z-10 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 text-xs font-medium text-muted-foreground backdrop-blur transition-colors hover:border-brand/40 hover:text-foreground sm:right-8 sm:bottom-8"
+        className="absolute right-6 bottom-6 z-10 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card/90 px-3.5 text-xs font-medium text-foreground backdrop-blur transition-colors hover:border-brand/50 sm:right-8 sm:bottom-8"
       >
         {videoPaused ? (
           <>
@@ -127,9 +127,17 @@ export default function Hero() {
         transition={{ delay: 0.6 }}
       >
         <motion.span
-          className="h-2 w-1 rounded-full bg-foreground/50"
-          animate={reduced ? {} : { y: [0, 10, 0], opacity: [1, 0.2, 1] }}
-          transition={{ duration: 1.8, repeat: Infinity }}
+          className="h-2 w-1 rounded-full bg-foreground/60"
+          animate={
+            reduced || videoPaused
+              ? { y: 0, opacity: 0.7 }
+              : { y: [0, 10, 0], opacity: [1, 0.25, 1] }
+          }
+          transition={
+            reduced || videoPaused
+              ? { duration: 0.2 }
+              : { duration: 1.8, repeat: Infinity }
+          }
         />
       </motion.a>
     </header>

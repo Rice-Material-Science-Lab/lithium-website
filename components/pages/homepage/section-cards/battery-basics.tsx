@@ -6,7 +6,7 @@ import { ArrowDown, BatteryCharging, Lightbulb } from "lucide-react"
 
 type Mode = "discharge" | "charge"
 
-/* ---------- geometry for the schematic (viewBox 800 x 430) ---------- */
+// Geometry for the schematic (viewBox 800 x 430).
 
 const LAYER_YS = [132, 167, 202, 237, 272, 307, 342] // host layers (graphite / oxide)
 const LANE_YS = LAYER_YS.slice(0, -1).map((y) => y + 17.5) // gaps where Li+ lives
@@ -67,7 +67,16 @@ function Ion({ cx, cy, r = 7, opacity = 1 }: { cx?: number; cy?: number; r?: num
   )
 }
 
-function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
+function BatterySchematic({
+  mode,
+  reduced,
+  paused,
+}: {
+  mode: Mode
+  reduced: boolean
+  paused: boolean
+}) {
+  const staticMode = reduced || paused
   const uid = useId().replace(/:/g, "")
   const glowId = `glow-${uid}`
   const poreId = `pores-${uid}`
@@ -105,12 +114,12 @@ function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
         </clipPath>
       </defs>
 
-      {/* ---------- external circuit ---------- */}
+      {/* external circuit */}
       <path d={WIRE_DISCHARGE} fill="none" className="stroke-foreground/40" strokeWidth={3} strokeLinejoin="round" />
 
       {/* electrons */}
       {Array.from({ length: 9 }).map((_, i) =>
-        reduced ? null : (
+        staticMode ? null : (
           <circle key={`${mode}-e-${i}`} r={4.5} fill={ELECTRON}>
             <animateMotion dur={`${eDur}s`} repeatCount="indefinite" begin={`-${(i * eDur) / 9}s`} path={wire} />
           </circle>
@@ -125,7 +134,7 @@ function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
         <rect x={330} y={26} width={140} height={44} rx={12} className="fill-card stroke-border" strokeWidth={1.5} />
         {discharging ? (
           <g>
-            {!reduced && (
+            {!staticMode && (
               <circle cx={356} cy={46} r={12} fill={ION} filter={`url(#${glowId})`}>
                 <animate attributeName="opacity" values="0.35;0.9;0.35" dur="2.4s" repeatCount="indefinite" />
               </circle>
@@ -141,7 +150,7 @@ function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
         </text>
       </g>
 
-      {/* ---------- cell casing & electrolyte ---------- */}
+      {/* cell casing & electrolyte */}
       <rect x="70" y="100" width="660" height="280" rx="18" className="fill-brand/10 stroke-border" strokeWidth={2} />
 
       <g clipPath={`url(#${clipId})`}>
@@ -203,7 +212,7 @@ function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
         [0, 0.5].map((phase) => {
           const d = ionPath(y, mode)
           const begin = -((i * 0.37 + phase) * ionDur) % ionDur
-          if (reduced) {
+          if (staticMode) {
             return phase === 0 ? <Ion key={`static-${i}`} cx={350 + (i % 3) * 50} cy={y} /> : null
           }
           return (
@@ -230,7 +239,7 @@ function BatterySchematic({ mode, reduced }: { mode: Mode; reduced: boolean }) {
         electrolyte
       </text>
 
-      {/* ---------- labels ---------- */}
+      {/* labels */}
       <g fontSize="14" fontWeight={700} textAnchor="middle">
         <text x={202} y={404} className="fill-foreground">
           Anode (−)
@@ -292,6 +301,7 @@ const MODES = [
 
 export default function BatteryBasics() {
   const [mode, setMode] = useState<Mode>("discharge")
+  const [paused, setPaused] = useState(false)
   const reduced = usePrefersReducedMotion()
   const tabRefs = useRef<Record<Mode, HTMLButtonElement | null>>({
     discharge: null,
@@ -322,12 +332,12 @@ export default function BatteryBasics() {
 
   return (
     <div className="space-y-6">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-16px_rgb(0_0_0/0.18)] dark:shadow-none">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div
             role="tablist"
             aria-label="Battery state"
-            className="inline-flex w-full rounded-full bg-background p-1 shadow-inner sm:w-auto"
+            className="inline-flex w-full rounded-xl bg-background p-1 sm:w-auto"
           >
             {MODES.map(({ id, label, Icon }) => {
               const selected = mode === id
@@ -346,25 +356,35 @@ export default function BatteryBasics() {
                   onKeyDown={(e) => onTabKeyDown(e, id)}
                   onClick={() => setMode(id)}
                   className={cn(
-                    "flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:flex-none",
+                    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors sm:min-h-10 sm:flex-none",
                     selected
-                      ? "bg-brand text-brand-foreground shadow-sm"
+                      ? "bg-brand text-brand-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
                 </button>
               )
             })}
           </div>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-full border border-warning bg-warning" /> Lithium ion (Li⁺)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-brand" /> Electron (e⁻)
             </span>
+            {!reduced && (
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                aria-pressed={paused}
+                className="inline-flex min-h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground hover:border-brand/50 sm:min-h-8"
+              >
+                {paused ? "Play animation" : "Pause animation"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -374,7 +394,7 @@ export default function BatteryBasics() {
           aria-labelledby={`battery-mode-tab-${mode}`}
         >
           <div className="overflow-x-auto px-2 pt-4 pb-2 sm:px-6">
-            <BatterySchematic mode={mode} reduced={reduced} />
+            <BatterySchematic mode={mode} reduced={reduced} paused={paused} />
           </div>
 
           <div className="border-t border-border px-4 py-4 sm:px-6" aria-live="polite">

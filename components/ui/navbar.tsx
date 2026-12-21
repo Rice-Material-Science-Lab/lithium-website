@@ -86,14 +86,14 @@ function NewsPanel() {
     <div className="relative" ref={ref}>
       <Button
         variant="ghost"
-        size="icon-sm"
-        className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/75 hover:text-primary-foreground"}`}
+        size="icon"
+        className={`hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground ${open ? "text-primary-foreground" : "text-primary-foreground/80 hover:text-primary-foreground"}`}
         onClick={handleOpen}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Recent news"
       >
-        <Newspaper className="h-5 w-5" />
+        <Newspaper aria-hidden="true" className="h-5 w-5" />
       </Button>
 
       {open && (
@@ -117,9 +117,9 @@ function NewsPanel() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close news"
-              className="-mt-1 -mr-2 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="-mt-1.5 -mr-2.5 flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
-              <X className="h-4 w-4" />
+              <X aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
 
@@ -143,18 +143,26 @@ function NewsPanel() {
                 <button
                   type="button"
                   onClick={fetchNews}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-semibold text-brand-foreground transition-opacity hover:opacity-90 sm:min-h-9"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
                   Try again
                 </button>
               </div>
             )}
 
             {!loading && !error && news.length === 0 && (
-              <p className="px-2 py-4 text-sm text-muted-foreground">
-                No news found.
-              </p>
+              <div className="space-y-3 px-2 py-4 text-sm text-muted-foreground">
+                <p>No recent battery or dendrite headlines matched the past 30 days.</p>
+                <button
+                  type="button"
+                  onClick={fetchNews}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-semibold text-foreground hover:bg-accent sm:min-h-9"
+                >
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                  Refresh headlines
+                </button>
+              </div>
             )}
 
             {news.map((item, i) => (
@@ -381,11 +389,11 @@ export default function Navbar() {
                 onThemeChange={setTheme}
                 variant={"hexagon"}
                 duration={600}
-                className="flex size-8 items-center justify-center rounded-full text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:outline-primary-foreground [&_svg]:h-5 [&_svg]:w-5"
+                className="flex size-11 items-center justify-center rounded-full text-primary-foreground/85 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:outline-primary-foreground sm:size-10 [&_svg]:h-5 [&_svg]:w-5"
               />
             )}
 
-            <div className="hidden items-center gap-4 lg:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <NewsPanel />
               <ChatPanel />
             </div>
@@ -396,12 +404,12 @@ export default function Navbar() {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground lg:hidden"
+              className="flex size-11 items-center justify-center rounded-full text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground lg:hidden"
             >
               {menuOpen ? (
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               ) : (
-                <Menu className="h-5 w-5" />
+                <Menu aria-hidden="true" className="h-5 w-5" />
               )}
             </button>
           </div>
@@ -458,10 +466,11 @@ export default function Navbar() {
             aria-label={
               navBarOpen ? "Collapse navigation" : "Expand navigation"
             }
-            className="mr-10 flex h-10 w-fit cursor-pointer items-center justify-center rounded-b-2xl bg-primary p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="mr-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-b-xl bg-primary text-primary-foreground shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ChevronDown
-              className={`relative z-130 h-6 w-6 text-primary-foreground transition-transform duration-300 ${
+              aria-hidden="true"
+              className={`relative z-130 h-5 w-5 text-primary-foreground transition-transform duration-300 motion-reduce:transition-none ${
                 navBarOpen ? "rotate-180" : "rotate-0"
               }`}
             />

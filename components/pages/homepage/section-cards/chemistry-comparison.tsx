@@ -8,13 +8,13 @@ type Risk = "Very high" | "Intermediate" | "Moderate" | "Very low"
 
 const riskStyles: Record<Risk, string> = {
   "Very high":
-    "border-destructive/40 bg-destructive/15 text-destructive dark:bg-destructive/20",
+    "border-destructive/40 bg-destructive/10 text-destructive dark:bg-destructive/20",
   Intermediate:
-    "border-caution/40 bg-caution/15 text-caution dark:bg-caution/20",
+    "border-caution/40 bg-caution/10 text-caution dark:bg-caution/20",
   Moderate:
-    "border-warning/40 bg-warning/15 text-warning dark:bg-warning/20",
+    "border-warning/40 bg-warning/10 text-warning dark:bg-warning/20",
   "Very low":
-    "border-success/40 bg-success/15 text-success dark:bg-success/20",
+    "border-success/40 bg-success/10 text-success dark:bg-success/20",
 }
 
 type Anode = {
@@ -131,10 +131,10 @@ export default function ChemistryComparison() {
               aria-pressed={selected}
               onClick={() => setFocus(selected ? null : a.material)}
               className={cn(
-                "rounded-full border px-3 py-2.5 text-sm font-medium transition-all",
+                "min-h-11 rounded-xl border px-3.5 text-sm font-medium transition-colors sm:min-h-10",
                 selected
                   ? "border-brand bg-brand text-brand-foreground"
-                  : "border-border bg-background text-foreground/80 hover:border-brand/40 hover:text-foreground"
+                  : "border-border bg-background text-foreground hover:border-brand/50"
               )}
             >
               {a.material}
@@ -166,9 +166,9 @@ export default function ChemistryComparison() {
                   key={a.material}
                   scope="col"
                   className={cn(
-                    "rounded-t-xl border-b border-border px-3 py-3 font-semibold text-balance text-foreground transition-all duration-200",
+                    "rounded-t-xl border-b border-border px-3 py-3 font-semibold text-balance text-foreground transition-colors duration-200",
                     focus === a.material && "bg-brand/10",
-                    focus && focus !== a.material && "opacity-40"
+                    focus && focus !== a.material && "text-muted-foreground"
                   )}
                 >
                   {a.material}
@@ -192,13 +192,13 @@ export default function ChemistryComparison() {
                   <td
                     key={a.material}
                     className={cn(
-                      "px-3 py-3 transition-all duration-200",
+                      "px-3 py-3 transition-colors duration-200",
                       ri < rows.length - 1 && "border-b border-border/60",
                       focus === a.material && "bg-brand/10",
                       focus === a.material &&
                         ri === rows.length - 1 &&
                         "rounded-b-xl",
-                      focus && focus !== a.material && "opacity-40"
+                      focus && focus !== a.material && "opacity-75"
                     )}
                   >
                     {row.render(a)}
@@ -210,9 +210,13 @@ export default function ChemistryComparison() {
         </table>
       </div>
       <p className="text-xs text-muted-foreground">
-        Energy density is for a full cell, and all values are typical ranges.
-        Real numbers depend on the cathode, cell design, and how the battery is
-        used.
+        Illustrative full-cell ranges compiled from general battery literature
+        (e.g. Battery University and review articles in{" "}
+        <a href="/references#reviews" className="text-brand underline underline-offset-2">
+          References
+        </a>
+        ). Actual values depend on the cathode, cell design, and operating
+        conditions.
       </p>
     </Panel>
   )
