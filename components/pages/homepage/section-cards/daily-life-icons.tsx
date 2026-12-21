@@ -1,11 +1,6 @@
 import type { ReactNode } from "react"
 
-/**
- * Redesigned "daily life" icons for the homepage (section 03).
- * One consistent duotone line style: foreground strokes with a brand-blue
- * "electric" accent. Colors come from `currentColor` / theme tokens, so a
- * single SVG adapts to light and dark mode — no separate dark assets needed.
- */
+// Monochrome currentColor icons that adapt automatically across light and dark themes.
 
 function IconShell({ children }: { children: ReactNode }) {
   return (

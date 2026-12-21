@@ -6,17 +6,15 @@ import {
   ArrowUpRight,
   Bike,
   Car,
+  CheckCircle2,
   Laptop,
   MonitorSmartphone,
   RotateCcw,
   Smartphone,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { SavePdfButton } from "@/components/ui/save-pdf-button"
-
-/* ---------------------------------- data ---------------------------------- */
 
 type DeviceId = "iphone" | "android" | "mac" | "windows" | "ebike" | "ev"
 type AgeId = "new" | "1-2" | "2-4" | "4+"
@@ -233,8 +231,6 @@ const HEALTH: Record<DeviceId, HealthGuide> = {
   },
 }
 
-/* --------------------------------- helpers -------------------------------- */
-
 function band(score: number) {
   if (score >= 85) return { label: "Battery-friendly", text: "text-success", stroke: "stroke-success" }
   if (score >= 60) return { label: "A few easy wins", text: "text-warning", stroke: "stroke-warning" }
@@ -274,16 +270,14 @@ function ScoreRing({
 
 function StepLabel({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <span className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand/15 font-mono text-[11px] text-brand">
         {n}
       </span>
       {children}
-    </p>
+    </span>
   )
 }
-
-/* ------------------------------ printable plan ----------------------------- */
 
 /** A clean, paper-friendly version of the results. Only shown when printing / saving as PDF. */
 function PrintablePlan({
@@ -374,8 +368,6 @@ function PrintablePlan({
   )
 }
 
-/* -------------------------------- component ------------------------------- */
-
 export default function BatteryCheckup() {
   const reduced = useReducedMotion()
   const [device, setDevice] = useState<DeviceId>("iphone")
@@ -414,10 +406,10 @@ export default function BatteryCheckup() {
         device={device}
         health={health}
       />
-      <div className="print-hide overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-16px_rgb(0_0_0/0.18)] dark:shadow-none">
+      <div className="print-hide overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-5">
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">
               Your battery check-up
             </p>
             <h3 className="mt-1 text-xl font-bold text-foreground">
@@ -436,10 +428,9 @@ export default function BatteryCheckup() {
         </div>
 
         <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-10">
-          {/* ------------------------------ inputs ------------------------------ */}
           <div className="space-y-7">
             <fieldset>
-              <legend className="contents">
+              <legend className="mb-3">
                 <StepLabel n={1}>Your device</StepLabel>
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -476,10 +467,10 @@ export default function BatteryCheckup() {
             </fieldset>
 
             <fieldset>
-              <legend className="contents">
+              <legend className="mb-3">
                 <StepLabel n={2}>How old is it?</StepLabel>
               </legend>
-              <div className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-background p-1 shadow-inner sm:inline-flex sm:w-auto sm:rounded-full">
+              <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-background p-1 sm:inline-flex sm:w-auto">
                 {AGES.map((a) => {
                   const on = a.id === age
                   return (
@@ -489,7 +480,7 @@ export default function BatteryCheckup() {
                       aria-pressed={on}
                       onClick={() => setAge(a.id)}
                       className={cn(
-                        "relative flex-1 rounded-full px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors sm:flex-none",
+                        "relative min-h-11 flex-1 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-10 sm:flex-none",
                         on ? "text-brand-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -497,7 +488,7 @@ export default function BatteryCheckup() {
                         <motion.span
                           layoutId={reduced ? undefined : "checkup-age"}
                           aria-hidden
-                          className="absolute inset-0 rounded-full bg-brand shadow-sm"
+                          className="absolute inset-0 rounded-lg bg-brand"
                           transition={{ type: "spring", stiffness: 400, damping: 34 }}
                         />
                       )}
@@ -509,7 +500,7 @@ export default function BatteryCheckup() {
             </fieldset>
 
             <fieldset>
-              <legend className="contents">
+              <legend className="mb-3">
                 <StepLabel n={3}>Which of these sound like you?</StepLabel>
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -522,10 +513,10 @@ export default function BatteryCheckup() {
                       aria-pressed={on}
                       onClick={() => toggle(h.id)}
                       className={cn(
-                        "rounded-full border px-3.5 py-2.5 text-sm font-medium transition-all",
+                        "min-h-11 rounded-xl border px-3.5 text-sm font-medium transition-colors sm:min-h-10",
                         on
-                          ? "border-brand bg-brand text-brand-foreground shadow-sm"
-                          : "border-border bg-background text-foreground/80 hover:border-brand/40 hover:text-foreground"
+                          ? "border-brand bg-brand text-brand-foreground"
+                          : "border-border bg-background text-foreground hover:border-brand/50"
                       )}
                     >
                       {h.label}
@@ -537,16 +528,15 @@ export default function BatteryCheckup() {
                 <button
                   type="button"
                   onClick={() => setHabits([])}
-                  className="print-hide mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  className="print-hide mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw aria-hidden="true" className="h-3 w-3" />
                   Clear habits
                 </button>
               )}
             </fieldset>
           </div>
 
-          {/* ------------------------------ result ------------------------------ */}
           <div className="flex flex-col rounded-2xl border border-border bg-muted/30 p-5" aria-live="polite">
             <div className="flex items-center gap-4">
               <div className="relative">
@@ -577,7 +567,7 @@ export default function BatteryCheckup() {
               <AnimatePresence mode="popLayout" initial={false}>
                 {ranked.length === 0 ? (
                   <motion.div key="none" {...fade} className="mt-3 flex gap-3 text-sm leading-relaxed text-foreground/85">
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                    <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                     Nothing to change. Room-temperature charging with a gentle charger, without long stretches at 100%, is
                     exactly what a battery likes.
                   </motion.div>
@@ -618,12 +608,7 @@ export default function BatteryCheckup() {
         </div>
       </div>
 
-      {/* ------------------------- battery health guide ------------------------- */}
       <div className="print-hide relative overflow-hidden rounded-2xl bg-brand-strong p-6 text-primary-foreground sm:p-8">
-        <div
-          aria-hidden
-          className="absolute -top-24 -right-16 h-72 w-72 rounded-full bg-primary-foreground/10 blur-3xl"
-        />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={device}
@@ -631,28 +616,28 @@ export default function BatteryCheckup() {
             className="relative grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10"
           >
             <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-primary-foreground/70 uppercase">
+              <p className="text-xs font-semibold tracking-[0.12em] text-primary-foreground/85 uppercase">
                 Check your capacity
               </p>
               <h4 className="mt-2 text-2xl leading-tight font-bold text-balance">{health.title}</h4>
-              <p className="mt-3 text-sm leading-relaxed text-primary-foreground/80">{health.reading}</p>
+              <p className="mt-3 text-sm leading-relaxed text-primary-foreground/85">{health.reading}</p>
               <a
                 href={health.source.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-primary-foreground/70 transition-colors hover:text-primary-foreground"
+                className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary-foreground/85 underline underline-offset-4 transition-colors hover:text-primary-foreground focus-visible:outline-primary-foreground sm:min-h-8"
               >
                 {health.source.label}
-                <ArrowUpRight className="h-3 w-3" />
+                <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
               </a>
             </div>
             <ol className="space-y-3">
               {health.steps.map((s, i) => (
                 <li
                   key={s}
-                  className="flex gap-4 rounded-xl border border-primary-foreground/15 bg-primary-foreground/8 p-4 backdrop-blur-sm"
+                  className="flex gap-4 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-4"
                 >
-                  <span className="font-mono text-sm font-bold text-primary-foreground/60 tabular-nums">
+                  <span className="font-mono text-sm font-bold text-primary-foreground/85 tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="text-sm leading-relaxed">{s}</span>

@@ -10,7 +10,7 @@ export default function AtomColorKey({
   const carbonSwatches =
     carbonSpeciesColors && carbonSpeciesColors.length > 0
       ? carbonSpeciesColors
-      : ["var(--lattice-carbon)"] // matches species-1 red in sim.tsx's CARBON_SPECIES_COLORS
+      : ["var(--lattice-carbon)"]
   const carbonLabels =
     carbonSwatches.length > 1
       ? carbonSwatches.map((_, i) => `Carbon ${i + 1}`)
@@ -21,7 +21,7 @@ export default function AtomColorKey({
       <div className="hidden h-full items-center sm:flex">
         <div
           className={cn(
-            "flex h-full shrink-0 items-stretch rounded-2xl border border-border bg-card/70 p-1 backdrop-blur-xl",
+            "flex h-full shrink-0 items-stretch rounded-2xl border border-border bg-card p-1",
             isFullscreen && "max-h-1/2"
           )}
         >
@@ -53,7 +53,7 @@ export default function AtomColorKey({
           </div>
         </div>
       </div>
-      <div className="grid w-full grid-cols-3 gap-x-3 gap-y-1.5 rounded-2xl border border-border bg-card/70 px-3 py-2.5 backdrop-blur-xl sm:hidden">
+      <div className="grid w-full grid-cols-3 gap-x-3 gap-y-1.5 rounded-2xl border border-border bg-card px-3 py-2.5 sm:hidden">
         {[
           ...carbonSwatches.map((color, i) => ({
             color,

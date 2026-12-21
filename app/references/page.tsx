@@ -78,7 +78,7 @@ const techniques: Technique[] = [
         journal: "Energy & Environmental Science, 9, 3221–3229",
         url: "https://doi.org/10.1039/C6EE01674J",
         summary:
-          "Shows lithium switches from slow, mossy growth to fast, tip-driven dendrites once the electrolyte near the electrode runs out of ions — a key reason fast charging is risky.",
+          "Shows lithium switches from slow, mossy growth to fast, tip-driven dendrites once the electrolyte near the electrode runs out of ions, a key reason fast charging is risky.",
       },
       {
         authors: "Porz, L., et al.",
@@ -169,7 +169,7 @@ const techniques: Technique[] = [
       "TEM fires electrons through an ultra-thin sample to resolve structures at the nanometer scale. Specialized in situ cells let researchers watch individual lithium atoms cluster into the earliest filaments, showing exactly where and how a dendrite gets its start.",
     references: [
       {
-        authors: "",
+        authors: "Zeng, Z., Liang, W.-I., Liao, H.-G., et al.",
         year: 2014,
         title:
           "Visualization of Electrode–Electrolyte Interfaces in LiPF₆/EC/DEC Electrolyte for Lithium Ion Batteries via in Situ TEM",
@@ -267,7 +267,7 @@ const techniques: Technique[] = [
           "Finds that dendrites are seeded by subsurface structures invisible from the electrode surface alone.",
       },
       {
-        authors: "",
+        authors: "Sun, F., Zielke, L., Markötter, H., et al.",
         year: 2016,
         title:
           "Morphological Evolution of Electrochemically Plated/Stripped Lithium Microstructures Investigated by Synchrotron X-ray Phase Contrast Tomography",
@@ -304,7 +304,7 @@ const techniques: Technique[] = [
     title: "Neutron Imaging & Depth Profiling",
     category: "visualization",
     description:
-      "Neutrons interact with materials differently than X-rays do, and are especially sensitive to lithium — which makes neutron imaging useful for tracking how lithium redistributes inside a cell and correlating that with dendrite growth and internal shorting.",
+      "Neutrons interact with materials differently than X-rays do, and are especially sensitive to lithium, which makes neutron imaging useful for tracking how lithium redistributes inside a cell and correlating that with dendrite growth and internal shorting.",
     references: [
       {
         authors: "Han, F., et al.",
@@ -343,7 +343,7 @@ const techniques: Technique[] = [
     title: "Atomic Force Microscopy (AFM)",
     category: "visualization",
     description:
-      "AFM scans a surface with an ultra-sharp probe to build a detailed topographic map, and — unlike electron microscopy — it can operate directly in liquid electrolyte. That makes it well suited to watching early-stage lithium deposition and measuring the mechanical properties of the layer around it.",
+      "AFM scans a surface with an ultra-sharp probe to build a detailed topographic map, and unlike electron microscopy it can operate directly in liquid electrolyte. That makes it well suited to watching early-stage lithium deposition and measuring the mechanical properties of the layer around it.",
     references: [
       {
         authors: "Kitta, M., et al.",
@@ -372,7 +372,7 @@ const techniques: Technique[] = [
     title: "NMR Spectroscopy & MRI",
     category: "visualization",
     description:
-      "Metallic lithium gives off a magnetic-resonance signal that's clearly distinct from the lithium stored safely in electrode materials. That lets NMR measure how much dendritic lithium is present, and MRI map where it sits inside a working cell — all without opening it.",
+      "Metallic lithium gives off a magnetic-resonance signal that's clearly distinct from the lithium stored safely in electrode materials. That lets NMR measure how much dendritic lithium is present, and MRI map where it sits inside a working cell, all without opening it.",
     references: [
       {
         authors: "Bhattacharyya, R., et al.",
@@ -401,7 +401,7 @@ const techniques: Technique[] = [
     title: "Electrochemical Impedance Spectroscopy (EIS)",
     category: "monitoring",
     description:
-      "EIS probes a battery with small electrical signals across a range of frequencies. As lithium deposits build up, they change surface area, interfacial resistance, and ion transport — shifts that EIS can detect without ever opening the cell, making it a practical early-warning signal.",
+      "EIS probes a battery with small electrical signals across a range of frequencies. As lithium deposits build up, they change surface area, interfacial resistance, and ion transport. EIS can detect those shifts without opening the cell.",
     references: [
       {
         authors:
@@ -415,7 +415,7 @@ const techniques: Technique[] = [
           "Pairs operando EIS with overvoltage analysis for a more complete real-time read on lithium metal cell health.",
       },
       {
-        authors: "",
+        authors: "Yu, Z.-X., Yan, C., Xu, L., et al.",
         year: 2026,
         title:
           "Quantitative Diagnosis of Li Plating Morphology by Analyzing Response of Electrochemical Impedance Spectroscopy in Working Li Batteries",
@@ -431,7 +431,7 @@ const techniques: Technique[] = [
     title: "Voltage Relaxation Analysis",
     category: "monitoring",
     description:
-      "When a cell rests after charging, plated lithium partly dissolves back into the electrode — and that leaves a small plateau in the voltage curve. Reading those subtle bumps is one of the cheapest ways to catch plating in a commercial cell, using nothing but the charger's own measurements.",
+      "When a cell rests after charging, plated lithium partly dissolves back into the electrode, leaving a small plateau in the voltage curve. Reading those subtle bumps is one of the cheapest ways to catch plating in a commercial cell, using nothing but the charger's own measurements.",
     references: [
       {
         authors: "Petzl, M., & Danzer, M. A.",
@@ -441,7 +441,7 @@ const techniques: Technique[] = [
         journal: "Journal of Power Sources, 254, 80–87",
         url: "https://doi.org/10.1016/j.jpowsour.2013.12.060",
         summary:
-          "Shows that the voltage plateau during discharge after low-temperature charging reveals — and roughly quantifies — plated lithium.",
+          "Shows that the voltage plateau during discharge after low-temperature charging reveals and roughly quantifies plated lithium.",
       },
     ],
   },
@@ -450,7 +450,7 @@ const techniques: Technique[] = [
     title: "Ultrasonic & Acoustic Imaging",
     category: "monitoring",
     description:
-      "Ultrasonic imaging sends high-frequency sound into a battery and reads how it travels through the internal layers. Abnormal lithium plating changes those returning sound waves, letting researchers map plating activity without cutting the cell open — a technique with real potential for in-field battery monitoring.",
+      "Ultrasonic imaging sends high-frequency sound into a battery and reads how it travels through the internal layers. Abnormal lithium plating changes those returning sound waves, letting researchers map plating activity without cutting the cell open, with real potential for in-field battery monitoring.",
     references: [
       {
         authors: "Hsieh, A. G., et al.",
@@ -509,7 +509,7 @@ const techniques: Technique[] = [
     title: "Thickness & Embedded Sensors",
     category: "monitoring",
     description:
-      "Plated lithium takes up space and releases heat. Precise thickness gauges can pick up the tiny swelling it causes, and optical fibers built into a cell can read temperature and pressure from the inside — signals a battery management system could one day act on.",
+      "Plated lithium takes up space and releases heat. Precise thickness gauges can pick up the tiny swelling it causes, and optical fibers built into a cell can read temperature and pressure from the inside: signals a battery management system could one day act on.",
     references: [
       {
         authors: "Bitzer, B., & Gruhle, A.",
@@ -538,7 +538,7 @@ const techniques: Technique[] = [
     title: "Titration Gas Chromatography",
     category: "monitoring",
     description:
-      "Not all lost capacity is the same. By reacting a cycled cell's contents with water and measuring the hydrogen released, researchers can separate isolated \"dead\" metallic lithium from lithium trapped in the SEI — the clearest accounting of where a battery's lithium actually went.",
+      "Not all lost capacity is the same. By reacting a cycled cell's contents with water and measuring the hydrogen released, researchers can separate isolated \"dead\" metallic lithium from lithium trapped in the SEI, giving the clearest accounting of where a battery's lithium actually went.",
     references: [
       {
         authors: "Fang, C., et al.",
@@ -614,7 +614,7 @@ const techniques: Technique[] = [
         journal: "Energy Storage Materials, 10, 246–267",
         url: "https://doi.org/10.1016/j.ensm.2017.05.013",
         summary:
-          "Traces how internal shorts — including those caused by dendrites — escalate into thermal runaway and fire.",
+          "Traces how internal shorts (including those caused by dendrites) escalate into thermal runaway and fire.",
       },
     ],
   },
@@ -631,7 +631,7 @@ const categories: {
     eyebrow: "Category A",
     title: "Direct Visualization & Imaging",
     description:
-      "Techniques that let researchers actually see a dendrite — from live video of a growing filament to atomic-scale maps of its structure.",
+      "Techniques that let researchers actually see a dendrite, from live video of a growing filament to atomic-scale maps of its structure.",
   },
   {
     id: "monitoring",
@@ -742,7 +742,7 @@ function CopyCitation({ reference }: { reference: Reference }) {
           ? `Copied citation for ${reference.title}`
           : `Copy citation for ${reference.title}`
       }
-      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:min-h-9"
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 text-success" aria-hidden />
@@ -762,7 +762,7 @@ function ReferenceCard({
   tokens: string[]
 }) {
   return (
-    <li className="group relative rounded-xl border border-border/70 bg-background/60 p-5 transition-all duration-300 hover:-translate-y-px hover:border-brand/30 hover:bg-background hover:shadow-[0_12px_32px_-18px_rgb(0_0_0/0.35)] dark:bg-foreground/2 dark:hover:bg-foreground/4">
+    <li className="group relative rounded-xl border border-border/70 bg-background p-5 transition-colors duration-200 hover:border-brand/40 dark:bg-foreground/3 dark:hover:bg-foreground/5">
       <div className="flex gap-4">
         <span className="mt-0.5 shrink-0 font-mono text-xs font-medium text-brand/80 tabular-nums">
           {reference.year}
@@ -797,12 +797,12 @@ function ReferenceCard({
               href={reference.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1 rounded-full bg-brand/10 px-3 text-xs font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-brand/10 px-3.5 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-foreground sm:min-h-9"
             >
-              Read paper <ArrowUpRight className="h-3.5 w-3.5" />
+              Read paper <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
             <CopyCitation reference={reference} />
-            <span className="ml-auto hidden truncate font-mono text-[11px] text-muted-foreground/60 sm:block">
+            <span className="ml-auto hidden truncate font-mono text-[11px] text-muted-foreground sm:block">
               {reference.url.replace("https://doi.org/", "doi:")}
             </span>
           </div>
@@ -849,8 +849,6 @@ function TechniqueBlock({
     </article>
   )
 }
-
-// ── Page ──────────────────────────────────────────────────────────────────────
 
 type Filter = "all" | CategoryId
 
@@ -934,11 +932,6 @@ export default function ReferencesClientView() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background font-sans">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-130 bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--card)_70%,transparent),transparent_70%)] dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_srgb,var(--brand)_8%,transparent),transparent_70%)]"
-      />
-
       <main
         id="main-content"
         className="relative mx-auto max-w-6xl px-4 pt-28 pb-24 sm:px-6"
@@ -950,9 +943,8 @@ export default function ReferencesClientView() {
               References
             </h1>
             <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-              A collection of literature to show how researchers and scientists
-              actually see, measure, and detect lithium dendrites, organized by
-              technique.
+              Primary literature showing how researchers see, measure, and
+              detect lithium dendrites, organized by technique.
             </p>
             <dl className="flex flex-wrap gap-x-10 gap-y-4 pt-3">
               {[
@@ -973,13 +965,12 @@ export default function ReferencesClientView() {
           </header>
         </Reveal>
 
-        {/* ── Sticky search ── */}
         <div className="sticky top-4 z-20 -mx-4 mt-12 px-4 py-3 sm:-mx-6 sm:px-6">
-          <div className="rounded-2xl border border-border/80 bg-card/85 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_16px_40px_-20px_rgb(0_0_0/0.25)] backdrop-blur-xl dark:bg-card/80 dark:shadow-none">
+          <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-md backdrop-blur dark:shadow-none">
             <div className="flex flex-col gap-2 md:flex-row md:items-center">
               <label className="relative flex flex-1 items-center">
                 <span className="sr-only">Search references</span>
-                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
                 <input
                   ref={inputRef}
                   type="search"
@@ -987,20 +978,20 @@ export default function ReferencesClientView() {
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Escape" && setQuery("")}
                   placeholder="Search titles, authors, journals, years…"
-                  className="h-11 w-full rounded-xl bg-transparent pr-20 pl-10 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-brand/30 [&::-webkit-search-cancel-button]:hidden"
+                  className="h-11 w-full rounded-xl bg-transparent pr-14 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-search-cancel-button]:hidden"
                 />
-                <span className="absolute right-3 flex items-center gap-1.5">
+                <span className="absolute right-1 flex items-center gap-1.5">
                   {query ? (
                     <button
                       type="button"
                       onClick={() => setQuery("")}
                       aria-label="Clear search"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground sm:size-9"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X aria-hidden="true" className="h-3.5 w-3.5" />
                     </button>
                   ) : (
-                    <kbd className="hidden rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
+                    <kbd className="mr-2 hidden rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
                       /
                     </kbd>
                   )}
@@ -1018,7 +1009,7 @@ export default function ReferencesClientView() {
                     aria-pressed={filter === f.id}
                     onClick={() => setFilter(f.id)}
                     className={cn(
-                      "h-9 shrink-0 rounded-lg px-3.5 text-xs font-medium transition-all",
+                      "min-h-11 shrink-0 rounded-lg px-3.5 text-xs font-medium transition-colors sm:min-h-9",
                       filter === f.id
                         ? "bg-background text-foreground shadow-sm dark:bg-accent"
                         : "text-muted-foreground hover:text-foreground"
@@ -1067,9 +1058,7 @@ export default function ReferencesClientView() {
           </div>
         </div>
 
-        {/* ── Body ── */}
         <div className="mt-8 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
-          {/* Sidebar */}
           <nav aria-label="Techniques" className="hidden lg:block">
             <div className="sticky top-40 max-h-[calc(100dvh-12rem)] space-y-6 overflow-y-auto pr-2">
               {categories.map((cat) => {
@@ -1079,7 +1068,7 @@ export default function ReferencesClientView() {
                 if (items.length === 0) return null
                 return (
                   <div key={cat.id}>
-                    <p className="mb-2 text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                    <p className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
                       {cat.title.split(" & ")[0]}
                     </p>
                     <ul className="space-y-0.5 border-l border-border">
@@ -1100,7 +1089,7 @@ export default function ReferencesClientView() {
                               <span className="truncate">
                                 {technique.title.replace(/\s*\(.*\)/, "")}
                               </span>
-                              <span className="font-mono text-[10px] tabular-nums opacity-60">
+                              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
                                 {refs.length}
                               </span>
                             </a>
@@ -1114,11 +1103,10 @@ export default function ReferencesClientView() {
             </div>
           </nav>
 
-          {/* Content */}
           <div className="min-w-0 space-y-10">
             {visible.length === 0 && (
               <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
-                <SearchX className="h-8 w-8 text-muted-foreground/60" />
+                <SearchX aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
                 <p className="mt-4 font-semibold text-foreground">
                   No papers match that search
                 </p>
@@ -1129,7 +1117,7 @@ export default function ReferencesClientView() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="mt-5 inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-medium text-brand-foreground hover:opacity-90"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-medium text-brand-foreground hover:opacity-90 sm:min-h-9"
                 >
                   Clear search
                 </button>
@@ -1145,7 +1133,7 @@ export default function ReferencesClientView() {
                 <section
                   key={cat.id}
                   aria-labelledby={`${cat.id}-title`}
-                  className="rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-28px_rgb(0_0_0/0.25)] sm:p-10 dark:shadow-none"
+                  className="rounded-3xl border border-border bg-card p-6 text-card-foreground sm:p-10"
                 >
                   <div className="mb-10 max-w-2xl space-y-3">
                     <Eyebrow>{cat.eyebrow}</Eyebrow>

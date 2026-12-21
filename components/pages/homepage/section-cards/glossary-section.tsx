@@ -28,7 +28,7 @@ const glossaryTerms = [
   {
     term: "SEI Layer",
     definition:
-      "Solid Electrolyte Interphase — a thin passivation film that forms on the anode from electrolyte breakdown, shaping how evenly lithium plates.",
+      "Solid Electrolyte Interphase: a thin passivation film that forms on the anode from electrolyte breakdown, shaping how evenly lithium plates.",
   },
   {
     term: "Thermal Runaway",
@@ -48,7 +48,7 @@ const glossaryTerms = [
   {
     term: "Energy Density",
     definition:
-      "How much energy a battery stores per unit of weight or volume — the main driver of range and runtime.",
+      "How much energy a battery stores per unit of weight or volume, the main driver of range and runtime.",
   },
 ]
 
@@ -84,26 +84,37 @@ export default function GlossarySection() {
 
   return (
     <div className="space-y-5">
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search terms, e.g. separator"
-          aria-label="Search the glossary"
-          className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-10 text-sm text-foreground shadow-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/20 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+      <div className="max-w-md space-y-1.5">
+        <label
+          htmlFor="glossary-search"
+          className="block text-xs font-medium text-muted-foreground"
+        >
+          Search glossary terms
+        </label>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            id="glossary-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. separator"
+            className="h-11 w-full rounded-xl border border-input bg-card pr-12 pl-10 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <p className="sr-only" aria-live="polite">

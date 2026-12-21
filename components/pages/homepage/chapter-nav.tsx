@@ -88,7 +88,7 @@ export function ChapterNav({ chapters }: { chapters: Chapter[] }) {
       aria-label="Chapters"
       className="sticky top-28 hidden self-start py-24 lg:block"
     >
-      <p className="mb-4 text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+      <p className="mb-4 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
         On this page
       </p>
       <ol className="relative space-y-1 border-l border-border">
@@ -105,10 +105,10 @@ export function ChapterNav({ chapters }: { chapters: Chapter[] }) {
                   isActive
                     ? "border-brand font-semibold text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
-                  isPast && "text-foreground/70"
+                  isPast && "text-foreground/85"
                 )}
               >
-                <span className="font-mono text-[11px] tabular-nums opacity-60">
+                <span className="font-mono text-[11px] tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 {c.label}

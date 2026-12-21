@@ -76,10 +76,10 @@ function Segmented<T extends string>({
               aria-pressed={selected}
               onClick={() => onChange(o.id)}
               className={cn(
-                "rounded-full border px-3.5 py-2.5 text-sm font-medium transition-all",
+                "min-h-11 rounded-xl border px-3.5 text-sm font-medium transition-colors sm:min-h-10",
                 selected
                   ? "border-brand bg-brand text-brand-foreground shadow-sm"
-                  : "border-border bg-background text-foreground/80 hover:border-brand/40 hover:text-foreground"
+                  : "border-border bg-background text-foreground hover:border-brand/50"
               )}
             >
               {o.label}

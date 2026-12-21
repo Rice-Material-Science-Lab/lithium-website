@@ -80,8 +80,6 @@ function DisplayHexGrid({
     }
   }
 
-  // Lattice colors come from theme tokens (app/globals.css), so they
-  // follow light/dark mode automatically, with no flash on hydration.
   const LATTICE_VAR: Record<number, string> = {
     0: "var(--lattice-empty)",
     1: "var(--lattice-free)",
@@ -102,9 +100,26 @@ function DisplayHexGrid({
   const viewBox = `${clipX} ${clipY} ${clipWidth} ${clipHeight}`
 
   return mounted ? (
-    <div 
-      className="flex h-full items-center grow select-none touch-none"
+    <div
+      className="flex h-full grow touch-none items-center select-none"
+      role="region"
+      aria-label="LKMC simulation hexagonal lattice"
       onDragStart={(e) => e.preventDefault()}
+      onPointerMove={
+        onCellClick
+          ? (e) => {
+              if (e.buttons !== 1 && e.pointerType !== "touch") return
+              const target = document.elementFromPoint(e.clientX, e.clientY)
+              const cell = target?.closest("[data-lat-x][data-lat-y]")
+              if (!cell) return
+              const x = Number(cell.getAttribute("data-lat-x"))
+              const y = Number(cell.getAttribute("data-lat-y"))
+              if (Number.isInteger(x) && Number.isInteger(y)) {
+                handleInteraction(x, y)
+              }
+            }
+          : undefined
+      }
     >
       <HexGrid width="100%" height="100%" viewBox={viewBox}>
         <defs>
@@ -115,44 +130,52 @@ function DisplayHexGrid({
 
         <g clipPath={`url(#${clipId})`}>
           <Layout size={{ x: hexSize, y: hexSize }} flat={false} spacing={1} origin={{ x: 0, y: 0 }}>
-            {hexagons.map((hex, i) => (
-              <Hexagon
-                key={`${hex.q}-${hex.r}-${i}`}
-                q={hex.q}
-                r={hex.r}
-                s={hex.s}
-                data={{ latX: hex.latX, latY: hex.latY }}
-                onClick={
-                  onCellClick ? () => handleInteraction(hex.latX, hex.latY) : undefined
-                }
-                onMouseDown={
-                  onCellClick ? () => handleInteraction(hex.latX, hex.latY) : undefined
-                }
-                onMouseEnter={
-                  onCellClick
-                    ? (e: React.MouseEvent) => {
-                        if (e.buttons === 1) {
-                          handleInteraction(hex.latX, hex.latY)
+            {hexagons.map((hex, i) => {
+              const interactive = Boolean(onCellClick && hex.latX >= 0 && hex.latY >= 0)
+              return (
+                <Hexagon
+                  key={`${hex.q}-${hex.r}-${i}`}
+                  q={hex.q}
+                  r={hex.r}
+                  s={hex.s}
+                  data={{ latX: hex.latX, latY: hex.latY }}
+                  cellStyle={{ outline: "none" }}
+                  onClick={
+                    interactive ? () => handleInteraction(hex.latX, hex.latY) : undefined
+                  }
+                  onMouseDown={
+                    interactive ? () => handleInteraction(hex.latX, hex.latY) : undefined
+                  }
+                  onMouseEnter={
+                    interactive
+                      ? (e: React.MouseEvent) => {
+                          if (e.buttons === 1) {
+                            handleInteraction(hex.latX, hex.latY)
+                          }
                         }
-                      }
-                    : undefined
-                }
-                style={{
-                  fill: getColor(hex.value),
-                  stroke: "var(--lattice-grid)",
-                  strokeWidth: 0.3,
-                  strokeLinejoin: "round",
-                  cursor: onCellClick ? "crosshair" : "default",
-                }}
-              />
-            ))}
+                      : undefined
+                  }
+                  style={{
+                    fill: getColor(hex.value),
+                    stroke: "var(--lattice-grid)",
+                    strokeWidth: 0.3,
+                    strokeLinejoin: "round",
+                    cursor: interactive ? "crosshair" : "default",
+                  }}
+                />
+              )
+            })}
           </Layout>
         </g>
       </HexGrid>
     </div>
   ) : (
-    <div className="flex h-full w-full items-center justify-center">
-      <p>Loading...</p>
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex h-full w-full items-center justify-center text-sm text-muted-foreground"
+    >
+      <p>Loading lattice…</p>
     </div>
   )
 }

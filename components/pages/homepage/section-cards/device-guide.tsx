@@ -125,10 +125,10 @@ export default function DeviceGuide() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-16px_rgb(0_0_0/0.18)] dark:shadow-none">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-col gap-4 border-b border-border px-5 py-4 sm:px-8 sm:py-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
+          <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">
             Check your device
           </p>
           <h3 className="mt-1 text-xl font-bold text-foreground">
@@ -138,7 +138,7 @@ export default function DeviceGuide() {
         <div
           role="tablist"
           aria-label="Device type"
-          className="scroll-fade-x inline-flex w-full gap-1 overflow-x-auto rounded-full bg-background p-1 shadow-inner lg:w-auto"
+          className="scroll-fade-x inline-flex w-full gap-1 overflow-x-auto rounded-xl bg-background p-1 lg:w-auto"
         >
           {devices.map((x) => {
             const selected = x.id === active
@@ -158,7 +158,7 @@ export default function DeviceGuide() {
                 onKeyDown={(e) => onTabKeyDown(e, x.id)}
                 onClick={() => setActive(x.id)}
                 className={cn(
-                  "relative flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                  "relative flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-10",
                   selected ? "text-brand-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -166,11 +166,11 @@ export default function DeviceGuide() {
                   <motion.span
                     layoutId={reduced ? undefined : "device-pill"}
                     aria-hidden
-                    className="absolute inset-0 rounded-full bg-brand shadow-sm"
+                    className="absolute inset-0 rounded-lg bg-brand"
                     transition={{ type: "spring", stiffness: 400, damping: 34 }}
                   />
                 )}
-                <Icon className="relative h-4 w-4" aria-hidden />
+                <Icon className="relative h-4 w-4" aria-hidden="true" />
                 <span className="relative">{x.label}</span>
               </button>
             )
@@ -202,11 +202,7 @@ export default function DeviceGuide() {
                 <p className="text-sm leading-relaxed text-pretty text-muted-foreground">{d.intro}</p>
               </div>
               <div className="relative mt-auto overflow-hidden rounded-xl bg-brand-strong p-5 text-primary-foreground">
-                <div
-                  aria-hidden
-                  className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-primary-foreground/10 blur-2xl"
-                />
-                <p className="relative text-xs font-semibold tracking-[0.14em] text-primary-foreground/70 uppercase">
+                <p className="relative text-xs font-semibold tracking-[0.12em] text-primary-foreground/85 uppercase">
                   The one habit
                 </p>
                 <p className="relative mt-1 text-lg font-bold">{d.keyHabit.title}</p>

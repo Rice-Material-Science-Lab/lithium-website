@@ -14,7 +14,6 @@ export async function GET() {
     const items: { title: string; link: string; pubDate: string; source: string }[] = []
     const matches = xml.matchAll(/<item>([\s\S]*?)<\/item>/g)
 
-    // Only include articles from the last 30 days
     const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000
 
     for (const match of matches) {
@@ -31,7 +30,6 @@ export async function GET() {
       const link = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? ""
       const pubDate = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? ""
 
-      // Skip anything older than 30 days
       if (pubDate && new Date(pubDate).getTime() < cutoff) continue
 
       if (title && link) {

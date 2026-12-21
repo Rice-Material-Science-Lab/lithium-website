@@ -29,15 +29,15 @@ export function SavePdfButton({
         if (el) printSection(el, fileName)
       }}
       className={cn(
-        "print-hide inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+        "print-hide inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
         variant === "outline" &&
-          "border-border bg-background/60 text-foreground/80 hover:border-brand/40 hover:text-foreground",
+          "border-border bg-card text-foreground hover:border-brand/50",
         variant === "onBrand" &&
-          "border-primary-foreground/25 text-primary-foreground hover:bg-primary-foreground/10",
+          "border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground",
         className
       )}
     >
-      <FileDown className="h-4 w-4" />
+      <FileDown aria-hidden="true" className="h-4 w-4" />
       {label}
     </button>
   )

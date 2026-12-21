@@ -66,7 +66,7 @@ const clips: VideoClip[] = [
     takeaway:
       "Shows how ion depletion around a growing tip pulls even more lithium toward it.",
     explanation:
-      "A two-dimensional numerical model of dendrite growth. The left panel shows lithium structures extending from the electrode into the electrolyte; the right panel maps lithium-ion concentration. Notice the depleted zones that form around each tip — the steeper concentration gradient there accelerates deposition at the tip, which is why dendrites grow as sharp spikes rather than an even layer.",
+      "A two-dimensional numerical model of dendrite growth. The left panel shows lithium structures extending from the electrode into the electrolyte; the right panel maps lithium-ion concentration. Notice the depleted zones that form around each tip: the steeper concentration gradient there accelerates deposition at the tip, which is why dendrites grow as sharp spikes rather than an even layer.",
     ...yt("K3o0Ls91MxE"),
     source: "Nicolas Agustin Labanda",
     year: 2022,
@@ -80,7 +80,7 @@ const clips: VideoClip[] = [
     takeaway:
       "A simplified, interactive model of uneven lithium deposition leading to a short.",
     explanation:
-      "A simplified interactive demonstration built in MIT Scratch. As the cell charges, lithium ions deposit unevenly on the anode. Small bumps attract more ions than flat areas, so they grow into dendrites that eventually cross the separator and touch the cathode — the internal short circuit that can trigger thermal runaway.",
+      "A simplified interactive demonstration built in MIT Scratch. As the cell charges, lithium ions deposit unevenly on the anode. Small bumps attract more ions than flat areas, so they grow into dendrites that eventually cross the separator and touch the cathode, causing the internal short circuit that can trigger thermal runaway.",
     embedUrl: "https://scratch.mit.edu/projects/966895042/embed",
     thumbnailUrl:
       "https://cdn2.scratch.mit.edu/get_image/project/966895042_480x360.png",
@@ -94,7 +94,7 @@ const clips: VideoClip[] = [
     kind: "simulation",
     category: "simulation",
     takeaway:
-      "A photorealistic 3D animation of the cell’s inner layers — the context for where dendrites form.",
+      "A photorealistic 3D animation of the cell’s inner layers, showing where dendrites form.",
     explanation:
       "A photorealistic animation, produced over 16 months, that walks through a lithium-ion cell layer by layer: cathode, separator, anode and electrolyte, and how lithium ions shuttle between them during charge and discharge. It’s the best foundation for understanding where dendrites grow and why a punctured separator is so dangerous.",
     ...yt("4-1psMHSpKs"),
@@ -124,7 +124,7 @@ const clips: VideoClip[] = [
     takeaway:
       "Filmed through a windowed test cell used in battery research labs.",
     explanation:
-      "Recorded with a commercial optical test cell (EL-CELL ECC-Opto-Std) that lets researchers watch the electrode edge through a glass window while the cell is cycled. The footage shows lithium dendrites nucleating and growing on the electrode in real time — the same “operando” technique labs use to test whether new electrolytes and additives actually suppress dendrites.",
+      "Recorded with a commercial optical test cell (EL-CELL ECC-Opto-Std) that lets researchers watch the electrode edge through a glass window while the cell is cycled. The footage shows lithium dendrites nucleating and growing on the electrode in real time using the same “operando” technique labs use to test whether new electrolytes and additives actually suppress dendrites.",
     ...yt("922FeDvw2Rk"),
     source: "EL-CELL",
     sourceUrl: "https://www.youtube.com/watch?v=922FeDvw2Rk",
@@ -135,7 +135,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "microscopy",
     takeaway:
-      "Supplementary footage from an MIT study — dendrites begin as tiny projections along the edge.",
+      "Supplementary footage from an MIT study showing dendrites starting as tiny projections along the edge.",
     explanation:
       "High-resolution footage published as supporting material to a Nano Letters study from the Li Group at MIT. As the electrochemical reaction proceeds, dark metallic projections nucleate along the right-hand edge and branch outward into the lighter electrolyte region.",
     ...yt("IccH9OLKHaI"),
@@ -164,7 +164,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "microscopy",
     takeaway:
-      "New finding: dendrites are surprisingly strong and brittle — they snap rather than bend.",
+      "Dendrites are surprisingly strong and brittle, so they snap rather than bend.",
     explanation:
       "Rice University researchers harvested individual dendrites from working batteries and tested them inside an airtight chamber in a scanning electron microscope. They found that lithium dendrites are unexpectedly strong and brittle under mechanical stress. The work was published in Science (2026) and helps explain how dendrites can force their way through a separator.",
     ...yt("Fl4RIaSXObY"),
@@ -193,7 +193,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "microscopy",
     takeaway:
-      "Dendrites aren’t just a battery problem — they short out electronics the same way.",
+      "Dendrites also short out other electronics in the same way.",
     explanation:
       "Surface-mount electronic components under DC voltage, observed under a microscope. With moisture present, metal ions dissolve from the positive terminal, migrate across the surface and deposit at the negative terminal. Dendrites grow back toward the positive side until one bridges the gap and causes a short circuit.",
     ...yt("1GpeQ-pkF8s"),
@@ -209,7 +209,7 @@ const clips: VideoClip[] = [
     takeaway:
       "Shows the imaging technique researchers use to watch dendrites form in liquid electrolyte.",
     explanation:
-      "Real-time nucleation and growth of salt crystals inside a liquid cell in a transmission electron microscope. This isn’t electroplating, but it demonstrates liquid-phase TEM — the same technique researchers use to observe lithium dendrite growth and SEI formation inside battery electrolytes.",
+      "Real-time nucleation and growth of salt crystals inside a liquid cell in a transmission electron microscope. This isn’t electroplating, but it demonstrates liquid-phase TEM, the same technique researchers use to observe lithium dendrite growth and SEI formation inside battery electrolytes.",
     ...yt("6RL-eDgq5YA"),
     source: "Protochips",
     year: 2014,
@@ -222,9 +222,9 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "failure",
     takeaway:
-      "The chain reaction that turns an internal short into a fire — and why it’s so hard to stop.",
+      "The chain reaction that turns an internal short into a fire, and why it’s so hard to stop.",
     explanation:
-      "A training breakdown of thermal runaway: a failing cell heats up, which triggers reactions that release more heat, which heats neighbouring cells. Covers what triggers it (internal shorts from dendrites, overcharging, physical damage, heat), how it spreads, and why it is so difficult to stop once it starts.",
+      "A training breakdown of thermal runaway: a failing cell heats up, which triggers reactions that release more heat, which heats neighboring cells. Covers what triggers it (internal shorts from dendrites, overcharging, physical damage, heat), how it spreads, and why it is so difficult to stop once it starts.",
     ...yt("3PHbIaT-TtM"),
     source: "StacheD Training",
     year: 2023,
@@ -236,7 +236,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "failure",
     takeaway:
-      "A full-scale lab fire test — watch how quickly a room becomes unsurvivable.",
+      "A full-scale lab fire test showing how quickly a room becomes unsurvivable.",
     explanation:
       "UL’s Fire Safety Research Institute intentionally overcharged an e-scooter inside a furnished bedroom to drive the battery into thermal runaway. The full-scale experiment (November 2022) is part of FSRI’s research into e-mobility fire hazards in homes and shows how fast smoke, heat and flames spread from a single battery pack.",
     embedUrl: "https://player.vimeo.com/video/768558655",
@@ -265,7 +265,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "failure",
     takeaway:
-      "Large-scale tests on the flammable gas that failing cells release — the cause of the McMicken explosion.",
+      "Large-scale tests on the flammable gas that failing cells release, the cause of the McMicken explosion.",
     explanation:
       "BakerRisk runs large-scale thermal runaway and explosion tests on battery energy storage systems, measuring gas generation, pressure build-up and explosion risk. This is the hazard behind incidents like the 2019 McMicken explosion, where vented gas accumulated in an enclosure and ignited.",
     ...yt("Cb_CLdIUcto"),
@@ -292,7 +292,7 @@ const clips: VideoClip[] = [
     kind: "experimental",
     category: "failure",
     takeaway:
-      "Chemistry matters: LFP cells are far more resistant to thermal runaway than NCM.",
+      "LFP cells are far more resistant to thermal runaway than NCM.",
     explanation:
       "A side-by-side abuse test of a nickel-cobalt-manganese (NCM) cell and a lithium-iron-phosphate (LFP) BYD Blade cell. The difference in thermal stability between the two chemistries is dramatic, which is one reason LFP is increasingly used in EVs and grid storage.",
     ...yt("e0mGpK-tVkE"),
@@ -320,7 +320,7 @@ const clips: VideoClip[] = [
     category: "failure",
     takeaway: "News footage of a real e-bike battery fire in a Chicago shop.",
     explanation:
-      "ABC 7 Chicago covers a fire at an e-bike shop that started when a lithium battery exploded — an example of the risk from unregulated or damaged e-bike packs, especially where many are stored and charged together.",
+      "ABC 7 Chicago covers a fire at an e-bike shop that started when a lithium battery exploded, showing the risk from unregulated or damaged e-bike packs, especially where many are stored and charged together.",
     ...yt("9TsieJbjXaI"),
     source: "ABC 7 Chicago",
     year: 2024,
@@ -334,7 +334,7 @@ const clips: VideoClip[] = [
     takeaway:
       "Why ordinary extinguishers fall short, and what purpose-built suppression looks like.",
     explanation:
-      "A demonstration of a suppression system designed for lithium-ion thermal runaway, showing how specialised agents cool and contain battery fires that conventional systems struggle with.",
+      "A demonstration of a suppression system designed for lithium-ion thermal runaway, showing how specialized agents cool and contain battery fires that conventional systems struggle with.",
     ...yt("TNN7TKcy0do"),
     source: "Kord Fire Protection",
     sourceUrl: "https://www.youtube.com/shorts/TNN7TKcy0do",
@@ -351,7 +351,7 @@ const events: CatastrophicEvent[] = [
     description:
       "A Boeing 747-400 freighter crashed near Dubai after a fire broke out in the main cargo deck, which was carrying a large shipment of lithium batteries. Smoke filled the cockpit within minutes. The crash led to tighter international rules on shipping lithium batteries by air.",
     imageUrl:
-      "https://upload.wikimedia.org/wikipedia/commons/4/49/N571UP.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+      "https://upload.wikimedia.org/wikipedia/commons/4/49/N571UP.jpg",
     learnMoreUrl: "https://en.wikipedia.org/wiki/UPS_Airlines_Flight_6",
   },
   {
@@ -361,7 +361,7 @@ const events: CatastrophicEvent[] = [
     location: "Worldwide",
     impact: "Entire fleet grounded",
     description:
-      "The FAA grounded all Boeing 787s after two lithium-ion battery incidents within nine days. An internal short circuit in a battery cell led to thermal runaway that spread to neighbouring cells — the first fleet-wide grounding of an airliner since 1979.",
+      "The FAA grounded all Boeing 787s after two lithium-ion battery incidents within nine days. An internal short circuit in a battery cell led to thermal runaway that spread to neighboring cells, causing the first fleet-wide grounding of an airliner since 1979.",
     imageUrl:
       "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2022/03/GettyImages-165716532-1000x601.jpg?q=50&fit=crop&w=992&h=558&dpr=1.5",
     learnMoreUrl: "https://simpleflying.com/boeing-787-battery-issues/",
@@ -373,7 +373,7 @@ const events: CatastrophicEvent[] = [
     location: "Worldwide",
     impact: "$5B+ cost",
     description:
-      "Samsung recalled and discontinued the Galaxy Note 7 after phones caught fire worldwide. Two separate manufacturing defects — a battery casing too small for its cell, and welding flaws that could pierce the separator — caused internal short circuits and thermal runaway.",
+      "Samsung recalled and discontinued the Galaxy Note 7 after phones caught fire worldwide. Two separate manufacturing defects (a battery casing too small for its cell, and welding flaws that could pierce the separator) caused internal short circuits and thermal runaway.",
     imageUrl:
       "https://www.edn.com/wp-content/uploads/mobile-devices-galaxy-note-7.jpg?fit=770%2C433",
     imageAlt: "Samsung Galaxy Note 7 smartphone",
@@ -415,7 +415,7 @@ const events: CatastrophicEvent[] = [
     location: "United States",
     impact: "~140,000 vehicles",
     description:
-      "GM recalled every Chevrolet Bolt EV and EUV (2017–2022) after LG cells with two rare, simultaneous manufacturing defects — a torn anode tab and a folded separator — were linked to fires. Owners were told not to park indoors or charge overnight until batteries were replaced.",
+      "GM recalled every Chevrolet Bolt EV and EUV (2017–2022) after LG cells with two rare, simultaneous manufacturing defects (a torn anode tab and a folded separator) were linked to fires. Owners were told not to park indoors or charge overnight until batteries were replaced.",
     imageUrl:
       "https://www.kbb.com/wp-content/uploads/2021/02/2022-chevrolet-bolt-ev-front-3qtr-16x9-1.jpg",
     imageAlt: "Chevrolet Bolt EV",
@@ -445,7 +445,7 @@ const events: CatastrophicEvent[] = [
     description:
       "A fire broke out at Vistra’s 300 MW battery building at Moss Landing, one of the largest grid batteries in the world. It burned for days, forced evacuations and closed Highway 1, and renewed debate over siting large indoor battery installations.",
     imageUrl:
-      "https://upload.wikimedia.org/wikipedia/commons/3/33/Moss_Landing_Battery_Fire.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+      "https://upload.wikimedia.org/wikipedia/commons/3/33/Moss_Landing_Battery_Fire.jpg",
     learnMoreUrl: "https://en.wikipedia.org/wiki/Moss_Landing_Power_Plant",
   },
 ]
@@ -507,6 +507,8 @@ function ImageWithFallback({
     <img
       src={src}
       alt={alt}
+      width={640}
+      height={360}
       loading="lazy"
       className={className}
       onError={() => setErrored(true)}
@@ -524,10 +526,10 @@ function KindBadge({
   const Icon = kind === "simulation" ? Cpu : Microscope
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur ${
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ${
         kind === "simulation"
-          ? "bg-background/90 text-brand ring-1 ring-brand/30"
-          : "bg-foreground/90 text-background"
+          ? "bg-background/95 text-brand ring-1 ring-brand/30"
+          : "bg-foreground/95 text-background"
       } ${className}`}
     >
       <Icon className="h-3 w-3" aria-hidden />
@@ -565,10 +567,6 @@ function SectionHeader({
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Video viewer (native modal <dialog>)
-// ─────────────────────────────────────────────────────────────────────────────
-
 function VideoViewer({
   clip,
   onClose,
@@ -577,6 +575,7 @@ function VideoViewer({
   onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [iframeLoaded, setIframeLoaded] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -624,15 +623,28 @@ function VideoViewer({
           autoFocus
           onClick={() => dialogRef.current?.close()}
           aria-label="Close video"
-          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-overlay/70 text-overlay-foreground transition hover:bg-overlay/90 focus-visible:outline-overlay-foreground"
+          className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full bg-overlay/80 text-overlay-foreground transition hover:bg-overlay focus-visible:outline-overlay-foreground"
         >
-          <X className="h-4 w-4" />
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
 
-        <div className="aspect-video w-full bg-overlay">
+        <div className="relative aspect-video w-full bg-overlay">
+          {!iframeLoaded && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-sm text-overlay-foreground/85"
+            >
+              <p>Loading embedded video…</p>
+              <p className="text-xs text-overlay-foreground/75">
+                If your network blocks embeds, use &ldquo;View original source&rdquo; below.
+              </p>
+            </div>
+          )}
           <iframe
             src={withAutoplay(clip.embedUrl)}
-            className="h-full w-full"
+            onLoad={() => setIframeLoaded(true)}
+            className="relative h-full w-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
             title={clip.title}
@@ -646,12 +658,12 @@ function VideoViewer({
               {categoryMeta[clip.category].label}
             </span>
           </div>
-          <h1
+          <h2
             id="viewer-title"
             className="font-heading text-xl font-bold tracking-tight text-balance text-foreground sm:text-2xl"
           >
             {clip.title}
-          </h1>
+          </h2>
           <p className="text-sm leading-relaxed text-pretty text-muted-foreground sm:text-[15px]">
             {clip.explanation}
           </p>
@@ -679,51 +691,47 @@ function VideoViewer({
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Video card + tabbed gallery
-// ─────────────────────────────────────────────────────────────────────────────
-
 function VideoCard({ clip, onOpen }: { clip: VideoClip; onOpen: () => void }) {
   const Icon = categoryMeta[clip.category].icon
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       aria-label={`Watch ${clip.title}`}
     >
-      <div className="relative aspect-video w-full overflow-hidden bg-muted">
+      <span className="relative block aspect-video w-full overflow-hidden bg-muted">
         <ImageWithFallback
           src={clip.thumbnailUrl}
           alt=""
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-brand/20 via-brand/5 to-transparent">
-              <Icon className="h-10 w-10 text-brand/50" />
-            </div>
+            <span className="flex h-full w-full items-center justify-center bg-linear-to-br from-brand/20 via-brand/5 to-transparent">
+              <Icon aria-hidden="true" className="h-10 w-10 text-brand/50" />
+            </span>
           }
         />
-        <div className="absolute inset-0 bg-linear-to-t from-overlay/50 via-overlay/0 to-overlay/0" />
+        <span className="absolute inset-0 bg-linear-to-t from-overlay/50 via-overlay/0 to-overlay/0" />
         <KindBadge kind={clip.kind} className="absolute top-3 left-3" />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-overlay-foreground/90 text-primary shadow-lg transition duration-300 group-hover:scale-110 group-hover:bg-overlay-foreground">
-            <Play className="ml-0.5 h-5 w-5 fill-current" />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-overlay-foreground/95 text-primary shadow-md transition duration-200 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+            <Play aria-hidden="true" className="ml-0.5 h-5 w-5 fill-current" />
           </span>
-        </div>
-      </div>
+        </span>
+      </span>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="font-heading text-[15px] leading-snug font-bold text-foreground">
+      <span className="flex flex-1 flex-col gap-2 p-4">
+        <span className="font-heading text-[15px] leading-snug font-bold text-foreground">
           {clip.title}
-        </h3>
-        <p className="line-clamp-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">
+        </span>
+        <span className="line-clamp-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">
           {clip.takeaway}
-        </p>
-        <p className="truncate pt-1 text-xs text-muted-foreground/85 tabular-nums">
+        </span>
+        <span className="truncate pt-1 text-xs text-muted-foreground tabular-nums">
           {clip.source}
           {clip.year && ` · ${clip.year}`}
-        </p>
-      </div>
+        </span>
+      </span>
     </button>
   )
 }
@@ -837,7 +845,7 @@ function VideoLibrary() {
                         setActive(cat)
                         setShowAll(false)
                       }}
-                      className={`flex flex-1 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
+                      className={`flex min-h-11 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
                         selected
                           ? "bg-brand text-brand-foreground shadow-sm"
                           : "text-foreground hover:bg-muted"
@@ -868,7 +876,7 @@ function VideoLibrary() {
           aria-labelledby={`video-tab-${active}`}
           className="space-y-6"
         >
-          <p className="max-w-3xl border-l-2 border-brand/50 pl-3 text-sm leading-relaxed text-pretty text-muted-foreground">
+          <p className="max-w-3xl text-sm leading-relaxed text-pretty text-muted-foreground">
             {meta.blurb}
           </p>
 
@@ -944,9 +952,9 @@ function EventCard({ event }: { event: CatastrophicEvent }) {
             href={event.learnMoreUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline sm:min-h-8"
           >
-            Read the full story <ArrowUpRight className="h-4 w-4" />
+            Read the full story <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </a>
         </div>
       </div>
@@ -998,9 +1006,9 @@ function IncidentTimeline() {
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear incident search"
-                className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground sm:size-9"
               >
-                <X className="h-3.5 w-3.5" />
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -1075,7 +1083,7 @@ export default function LibraryClientView() {
             Library
           </h1>
           <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-            Curated microscopy footage, simulations, fire tests, and real-world
+            Microscopy footage, simulations, fire tests, and real-world
             battery failure case studies.
           </p>
         </header>

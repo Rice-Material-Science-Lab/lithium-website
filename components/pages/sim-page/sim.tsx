@@ -247,6 +247,8 @@ export default function SimPageClientView() {
   const [isLiveMode, setIsLiveMode] = useState(false)
 
   const [wasmModule, setWasmModule] = useState<CustomWasmModule | null>(null)
+  const [wasmError, setWasmError] = useState<string | null>(null)
+  const [batchError, setBatchError] = useState<string | null>(null)
 
   const [gridDimensions, setGridDimensions] = useState<[number, number]>([
     60, 25,
@@ -370,14 +372,7 @@ export default function SimPageClientView() {
   const [atomSubstrate, setAtomSubstrate] = useState(-0.5)
   const [freeAttFreq, setFreeAttFreq] = useState(5000000000)
   const [depAttFreq, setDepAttFreq] = useState(5000000000)
-  // nu_p raised to be within reach of hop-rate order of magnitude, and
-  // e_pass lowered closer to the literature-cited ~0.36 eV SEI barrier,
-  // so passivation is rare-but-reachable by default instead of
-  // mathematically unreachable at any slider position.
-  // Matches Python KMCParams.nu_p exactly -- passivation is a flat rate
-  // for any DEPOSITED atom with an empty neighbor, no exponential
-  // barrier. e_pass / nu_dp / e_dp don't exist in Python or the wasm
-  // port anymore.
+  // Flat passivation rate for exposed DEPOSITED atoms (no barrier).
   const [passAttFreq, setPassAttFreq] = useState(1000)
   const [stepsToRun, setStepsToRun] = useState("1000000")
   const [updateInterval, setUpdateInterval] = useState("10000")
@@ -400,8 +395,7 @@ export default function SimPageClientView() {
 
   const STORAGE_KEY = "lkmc-sim-params-v5"
 
-  // Restore saved params on mount (skip grid size -- covered separately
-  // by width/height inputs which already default sensibly).
+  // Restore saved params on mount (grid size is stored separately).
   useEffect(() => {
     function restoreLocalStorageParams() {
       try {
@@ -540,16 +534,9 @@ export default function SimPageClientView() {
 
     const initWasm = async () => {
       try {
-        // Cache-bust only in dev, so local rebuilds of lkmc-wasm.js are
-        // never served stale. In production the build doesn't change
-        // between page loads, so let the browser cache it normally --
-        // this is the main lever on load time, since re-fetching a
-        // multi-MB .wasm binary on every visit was otherwise unavoidable.
+        // Timestamp-bust in dev; use the build-time content hash in prod so
+        // browsers cache lkmc-wasm.{js,wasm} until their bytes change.
         const isDev = process.env.NODE_ENV !== "production"
-        // Content hash of lkmc-wasm.js/.wasm, computed in next.config.ts at
-        // build time, so browsers never keep a cached old simulator after a
-        // deploy -- including the lithium-kmc bot's file-only updates. No
-        // manual bump needed.
         const WASM_VERSION = process.env.LKMC_WASM_VERSION
         const scriptUrl = isDev
           ? `/lkmc-wasm.js?v=${Date.now()}`
@@ -562,10 +549,7 @@ export default function SimPageClientView() {
           wasmGlueCode.default || wasmGlueCode.Module || wasmGlueCode
 
         if (typeof moduleFactory === "function" && active) {
-          // Same dev-only cache-bust for the .wasm binary itself -- the
-          // glue JS fetches this separately via its own fixed URL, so
-          // busting only the .js import above would not stop a stale
-          // cached .wasm from being served during local development.
+          // Also bust the .wasm fetch URL, since glue JS requests it separately.
           const wasmCacheBust = Date.now()
           const initializedModule = await moduleFactory({
             locateFile: (path: string) => {
@@ -611,11 +595,7 @@ export default function SimPageClientView() {
                   return
                 }
 
-                // Read the EXACT string length from WASM instead of guessing
-                // a fixed window -- a fixed window can read past the end of
-                // the heap and throw a RangeError, which crashes the whole
-                // WASM instance since this callback runs synchronously
-                // inside a C++ call stack.
+                // Use the exact string length so we never read past the heap inside C++.
                 const jsonByteLength = initializedModule._get_stats_json_len()
                 const safeLength = Math.max(
                   0,
@@ -765,9 +745,11 @@ export default function SimPageClientView() {
           }
         } else if (!moduleFactory) {
           console.error("The default export from lkmc-wasm.js is undefined.")
+          if (active) setWasmError("The simulator engine could not be initialized. Reload the page to try again.")
         }
       } catch (err) {
         console.error("Failed to natively import WebAssembly glue code:", err)
+        if (active) setWasmError("Could not load the simulator engine. Check your connection and reload the page.")
       }
     }
 
@@ -890,9 +872,7 @@ export default function SimPageClientView() {
     function tick() {
       if (!wasmModule || remainingStepsRef.current <= 0) return
 
-      // Paused: freeze in place. Resume calls tickFnRef.current() to
-      // restart the loop -- we don't reschedule ourselves here so the
-      // loop doesn't spin uselessly every frame while paused.
+      // While paused, stop rescheduling; Resume restarts the loop.
       if (isPausedRef.current) return
 
       if (wasmModule._get_terminated()) {
@@ -910,12 +890,11 @@ export default function SimPageClientView() {
         remainingStepsRef.current -= batchSize
       } else {
         wasmModule._run_steps(remainingStepsRef.current)
-        remainingStepsRef.current = 0 // CRITICAL: Force countdown to zero so the loop can terminate
+        remainingStepsRef.current = 0
         wasmModule._force_update_frontend()
         setIsRunning(false)
       }
 
-      // store frame id to cancel if needed
       animFrameRef.current = requestAnimationFrame(tick)
     }
 
@@ -989,7 +968,19 @@ export default function SimPageClientView() {
       if (e.code !== "Space") return
       const target = e.target as HTMLElement | null
       const tag = target?.tagName
-      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) {
+      const role = target?.getAttribute("role")
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "BUTTON" ||
+        tag === "SELECT" ||
+        tag === "A" ||
+        target?.isContentEditable ||
+        role === "switch" ||
+        role === "tab" ||
+        role === "radio" ||
+        role === "slider"
+      ) {
         return
       }
       if (!isRunning && !isPaused) return
@@ -1382,11 +1373,24 @@ export default function SimPageClientView() {
 
   const runBatch = () => {
     if (!wasmModule) return
-    const count = Math.max(1, Number(batchCount) || 1)
+    const count = Number(batchCount)
     const min = Number(batchMin)
     const max = Number(batchMax)
+    const stepsPerRun = Number(batchSteps)
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
+      setBatchError("Enter valid numbers with Min less than or equal to Max.")
+      return
+    }
+    if (!Number.isInteger(count) || count < 1) {
+      setBatchError("Runs must be a whole number of at least 1.")
+      return
+    }
+    if (!Number.isInteger(stepsPerRun) || stepsPerRun < 1) {
+      setBatchError("Steps per run must be a whole number of at least 1.")
+      return
+    }
+    setBatchError(null)
     const [nx, ny] = gridDimensions
-    const stepsPerRun = Math.max(1, Number(batchSteps) || 1)
 
     const d0Arr = new Float64Array(count)
     const TArr = new Float64Array(count)
@@ -1450,6 +1454,7 @@ export default function SimPageClientView() {
         results = JSON.parse(jsonStr as string)
       } catch (e) {
         console.error("Failed to parse batch results:", e)
+        setBatchError("The simulator returned unreadable batch results. Try running fewer steps.")
       }
 
       setBatchResults(results)
@@ -1489,11 +1494,7 @@ export default function SimPageClientView() {
       atomSubstrate: -0.8,
       freeAttFreq: 8e9,
       depAttFreq: 8e9,
-      // Same tiny scale as the corrected default (100 / 0.45) -- total
-      // passivation rate sums across every exposed surface atom, so even
-      // a "small" per-atom rate compounds once the surface has hundreds
-      // of exposed sites. Keep this near-negligible so dense growth stays
-      // dominated by deposition.
+      // Total passivation sums across exposed atoms, so keep this low.
       passAttFreq: 80,
     },
     "Sparse / dendritic": {
@@ -1512,15 +1513,10 @@ export default function SimPageClientView() {
       atomSubstrate: -0.5,
       freeAttFreq: 5e9,
       depAttFreq: 5e9,
-      // Deliberately several orders of magnitude above the calm default
-      // so this preset visibly contrasts with the other two -- this one
-      // is supposed to look SEI-dominated.
+      // Intentionally elevated so this preset clearly demonstrates SEI growth.
       passAttFreq: 50000,
     },
-    // Drop rate from the headless sweep where, after carbon −0.35 eV and a
-    // 0.30 eV gallery barrier, about 65–70% of Li stayed outside the
-    // galleries (24×16, column height 8, capacity 96). Other knobs stay at
-    // the page defaults. Needs lab check.
+    // Drop rate tuned for visible plating outside 90-degree carbon galleries.
     "Graphite plating": {
       temp: 300,
       dropRate: 10000,
@@ -1664,30 +1660,47 @@ export default function SimPageClientView() {
         id="main-content"
         className="relative flex h-dvh w-full flex-col overflow-x-hidden overflow-y-auto lg:overflow-hidden"
       >
-        <div className="relative z-10 flex h-auto w-full flex-col p-3 pt-28 sm:p-5 sm:pt-32 lg:h-full lg:overflow-hidden lg:p-5">
-          <div className="flex shrink-0 items-center gap-3 px-4 pb-2">
+        <div className="relative z-10 flex h-auto w-full flex-col p-3 pt-28 sm:p-5 sm:pt-32 lg:h-full lg:overflow-hidden lg:px-5 lg:pt-24 lg:pb-5">
+          <div className="flex shrink-0 items-center gap-3 px-4 pb-2 lg:pr-20">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand">
-              <Atom className="h-5 w-5 text-brand-foreground" />
+              <Atom aria-hidden="true" className="h-5 w-5 text-brand-foreground" />
             </div>
             <div className="flex-1">
               <h1 className="text-lg font-bold text-brand sm:text-2xl">
                 LKMC Electrodeposition Simulator
               </h1>
-              <h2 className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Lattice Kinetic Monte Carlo &middot; 2D Electrodeposition
-              </h2>
+              </p>
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 rounded-full"
+              className="gap-1.5 rounded-xl"
               onClick={() => setHelpOpen(true)}
             >
-              <HelpCircle size={15} />
+              <HelpCircle aria-hidden="true" size={15} />
               How to use
             </Button>
           </div>
+          {wasmError && (
+            <div
+              role="alert"
+              className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-foreground"
+            >
+              <span>{wasmError}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => window.location.reload()}
+              >
+                Reload page
+              </Button>
+            </div>
+          )}
           <div className="flex min-h-0 flex-1 flex-col gap-4 p-2 sm:p-4 lg:flex-row">
             <Reveal className="order-2 w-full lg:order-1 lg:w-[30%]">
               <ParamsCard
@@ -1752,7 +1765,7 @@ export default function SimPageClientView() {
                 <Card
                   ref={fullscreenRef}
                   className={cn(
-                    "flex min-h-0 flex-1 flex-col items-center justify-between gap-0 rounded-2xl border p-4 backdrop-blur-xl",
+                    "flex min-h-0 flex-1 flex-col items-center justify-between gap-0 rounded-2xl border p-4",
                     isFullscreen && "rounded-none border-0 bg-background p-6"
                   )}
                 >
@@ -1763,6 +1776,7 @@ export default function SimPageClientView() {
                           <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
                               <span
+                                aria-hidden="true"
                                 className={
                                   "h-2 w-2 rounded-full " +
                                   (simTerminated
@@ -1770,7 +1784,7 @@ export default function SimPageClientView() {
                                     : isPaused
                                       ? "bg-warning"
                                       : isRunning
-                                        ? "animate-pulse bg-success"
+                                        ? "bg-success motion-safe:animate-pulse"
                                         : "bg-muted-foreground")
                                 }
                               />
@@ -1886,13 +1900,10 @@ export default function SimPageClientView() {
                                 variant="outline"
                                 size="sm"
                                 className={cn(
-                                  "absolute bottom-0 left-0 z-10 h-9 gap-1.5 rounded-2xl bg-card/80 backdrop-blur",
+                                  "absolute bottom-0 left-0 z-10 gap-1.5 rounded-xl bg-card/90 backdrop-blur",
                                   justSaved && "border-success text-success"
                                 )}
-                                onClick={(e) => {
-                                  saveSnapshot()
-                                  e.currentTarget.blur()
-                                }}
+                                onClick={() => saveSnapshot()}
                                 disabled={!hasRunOnce}
                                 title={
                                   hasRunOnce
@@ -1900,18 +1911,19 @@ export default function SimPageClientView() {
                                     : "Run the simulation first"
                                 }
                               >
-                                {justSaved ? <Check /> : <Camera />}
+                                {justSaved ? (
+                                  <Check aria-hidden="true" />
+                                ) : (
+                                  <Camera aria-hidden="true" />
+                                )}
                                 {justSaved ? "Saved" : "Save snapshot"}
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="icon-sm"
-                                className="absolute right-0 bottom-0 z-10 size-9 rounded-2xl bg-card/80 backdrop-blur"
-                                onClick={(e) => {
-                                  toggleFullscreen()
-                                  e.currentTarget.blur()
-                                }}
+                                className="absolute right-0 bottom-0 z-10 rounded-xl bg-card/90 backdrop-blur"
+                                onClick={() => toggleFullscreen()}
                                 aria-label={
                                   isFullscreen
                                     ? "Exit fullscreen"
@@ -1923,7 +1935,11 @@ export default function SimPageClientView() {
                                     : "Fullscreen"
                                 }
                               >
-                                {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+                                {isFullscreen ? (
+                                  <Minimize2 aria-hidden="true" />
+                                ) : (
+                                  <Maximize2 aria-hidden="true" />
+                                )}
                               </Button>
                             </div>
                           </div>
@@ -1936,14 +1952,14 @@ export default function SimPageClientView() {
                     <div
                       className={cn(
                         "flex min-w-0 flex-1 flex-wrap items-center gap-2",
-                        snapshotCount < 2 && "pointer-events-none opacity-50"
+                        snapshotCount < 2 && "opacity-50"
                       )}
                     >
                       <Button
                         type="button"
                         variant={replaying ? "default" : "outline"}
                         size="sm"
-                        className="h-8 rounded-full"
+                        className="rounded-xl"
                         onClick={toggleReplay}
                         disabled={snapshotCount < 2}
                         aria-label={replaying ? "Pause replay" : "Replay growth"}
@@ -1953,7 +1969,11 @@ export default function SimPageClientView() {
                             : "Replay saved frames from the start"
                         }
                       >
-                        {replaying ? <Pause /> : <Play />}
+                        {replaying ? (
+                          <Pause aria-hidden="true" />
+                        ) : (
+                          <Play aria-hidden="true" />
+                        )}
                         {replaying ? "Pause" : "Replay"}
                       </Button>
                       <div
@@ -1967,7 +1987,8 @@ export default function SimPageClientView() {
                             type="button"
                             variant={replaySpeed === speed ? "default" : "outline"}
                             size="xs"
-                            className="rounded-full px-2"
+                            className="rounded-lg px-2"
+                            disabled={snapshotCount < 2}
                             aria-pressed={replaySpeed === speed}
                             onClick={() => setReplaySpeed(speed)}
                           >
@@ -1978,6 +1999,7 @@ export default function SimPageClientView() {
                       <Slider
                         min={0}
                         max={Math.max(0, snapshotCount - 1)}
+                        disabled={snapshotCount < 2}
                         value={[
                           historyMode
                             ? snapshotIndex
@@ -1997,7 +2019,7 @@ export default function SimPageClientView() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 rounded-full text-brand"
+                          className="rounded-xl text-brand"
                           onClick={returnToLive}
                         >
                           Back to Live
@@ -2008,7 +2030,7 @@ export default function SimPageClientView() {
                       type="button"
                       variant={compareOn ? "default" : "outline"}
                       size="sm"
-                      className="h-9 shrink-0 gap-1.5 rounded-full"
+                      className="shrink-0 gap-1.5 rounded-xl"
                       aria-pressed={compareOn}
                       disabled={!compareOn && !(snapshotCount > 1)}
                       onClick={toggleCompare}
@@ -2018,17 +2040,17 @@ export default function SimPageClientView() {
                           : "Run the simulation until it has saved more than one frame"
                       }
                     >
-                      <Columns2 className="h-4 w-4" />
+                      <Columns2 aria-hidden="true" className="h-4 w-4" />
                       Before / after
                     </Button>
                   </div>
                 </Card>
               </Reveal>
               <Reveal className="flex h-[52svh] min-h-80 flex-1 lg:min-h-0" delay={0.2}>
-                <Card className="flex min-h-0 flex-1 flex-col rounded-2xl p-4 backdrop-blur-xl">
+                <Card className="flex min-h-0 flex-1 flex-col rounded-2xl p-4">
                   <Tabs
                     defaultValue="atom-counts"
-                    className="h-full w-full"
+                    className="flex h-full min-h-0 w-full flex-col"
                     onValueChange={(value) => {
                       activeTabRef.current = value
                       if (value === "intercalation") refreshIntercalation()
@@ -2051,18 +2073,18 @@ export default function SimPageClientView() {
                     </TabsList>
                     <TabsContent
                       value="atom-counts"
-                      className="flex h-full flex-col"
+                      className="flex min-h-0 flex-1 flex-col"
                     >
                       <div className="min-h-0 flex-1">
                         <AtomCountsChart data={statsData} />
                       </div>
 
-                      <div className="mt-4 flex shrink-0 gap-2 pb-4">
+                      <div className="mt-3 flex shrink-0 flex-wrap gap-2">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-9 rounded-full"
+                          className="rounded-xl"
                           onClick={exportStatsCSV}
                           disabled={statsData.length === 0}
                         >
@@ -2072,7 +2094,7 @@ export default function SimPageClientView() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-9 rounded-full"
+                          className="rounded-xl"
                           onClick={exportLatticeCSV}
                           disabled={simState.length === 0}
                         >
@@ -2082,7 +2104,7 @@ export default function SimPageClientView() {
                     </TabsContent>
                     <TabsContent
                       value="intercalation"
-                      className="flex min-h-0 flex-1 flex-col pb-4"
+                      className="flex min-h-0 flex-1 flex-col pb-2"
                     >
                       <IntercalationPanel
                         stats={intercalation}
@@ -2094,20 +2116,28 @@ export default function SimPageClientView() {
                         onExportHistory={exportIntercalationCSV}
                       />
                     </TabsContent>
-                    <TabsContent value="batch-run">
-                      <div className="mb-4 flex shrink-0 items-center justify-between">
+                    <TabsContent
+                      value="batch-run"
+                      className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2"
+                    >
+                      <div className="mb-3 flex shrink-0 items-center justify-between">
                         <h3 className="text-lg font-semibold">Batch Run</h3>
                       </div>
                       <div className="flex flex-wrap items-end gap-2">
                         <div className="flex flex-col gap-1">
-                          <Label className="text-xs">Sweep parameter</Label>
+                          <Label htmlFor="batch-param-select" className="text-xs">
+                            Sweep parameter
+                          </Label>
                           <Select
                             value={batchParam}
                             onValueChange={(value) =>
                               setBatchParam(value as "temp" | "dropRate")
                             }
                           >
-                            <SelectTrigger className="rounded-xl px-2 py-1 text-sm">
+                            <SelectTrigger
+                              id="batch-param-select"
+                              className="rounded-xl px-2 py-1 text-sm"
+                            >
                               <SelectValue placeholder="Parameter" />
                             </SelectTrigger>
 
@@ -2120,8 +2150,11 @@ export default function SimPageClientView() {
                           </Select>
                         </div>
                         <div className="flex flex-col gap-1">
-                          <Label className="text-xs">Min</Label>
+                          <Label htmlFor="batch-min-input" className="text-xs">
+                            Min
+                          </Label>
                           <Input
+                            id="batch-min-input"
                             className="w-24 rounded-xl"
                             type="number"
                             value={batchMin}
@@ -2129,8 +2162,11 @@ export default function SimPageClientView() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <Label className="text-xs">Max</Label>
+                          <Label htmlFor="batch-max-input" className="text-xs">
+                            Max
+                          </Label>
                           <Input
+                            id="batch-max-input"
                             className="w-24 rounded-xl"
                             type="number"
                             value={batchMax}
@@ -2138,8 +2174,11 @@ export default function SimPageClientView() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <Label className="text-xs">Runs</Label>
+                          <Label htmlFor="batch-count-input" className="text-xs">
+                            Runs
+                          </Label>
                           <Input
+                            id="batch-count-input"
                             className="w-20 rounded-xl"
                             type="number"
                             min={1}
@@ -2148,8 +2187,11 @@ export default function SimPageClientView() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <Label className="text-xs">Steps / run</Label>
+                          <Label htmlFor="batch-steps-input" className="text-xs">
+                            Steps / run
+                          </Label>
                           <Input
+                            id="batch-steps-input"
                             className="w-28 rounded-xl"
                             type="number"
                             min={1}
@@ -2159,7 +2201,7 @@ export default function SimPageClientView() {
                         </div>
                         <Button
                           type="button"
-                          className="rounded-xl"
+                          className="rounded-xl bg-brand-strong text-primary-foreground hover:bg-brand-strong/90"
                           onClick={runBatch}
                           disabled={!wasmModule || batchRunning}
                         >
@@ -2171,33 +2213,39 @@ export default function SimPageClientView() {
                           <Button
                             type="button"
                             variant="outline"
-                            className="rounded-full"
+                            className="rounded-xl"
                             onClick={exportBatchCSV}
                           >
                             Export CSV
                           </Button>
                         )}
                       </div>
+                      {batchError && (
+                        <p
+                          role="alert"
+                          className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground"
+                        >
+                          {batchError}
+                        </p>
+                      )}
+                      {batchResults.length === 0 && !batchRunning && !batchError && (
+                        <p className="mt-4 text-sm text-muted-foreground">
+                          No batch results yet. Choose a sweep range and press Run
+                          Batch to compare multiple independent runs.
+                        </p>
+                      )}
                       {batchResults.length > 0 && (
                         <div
                           tabIndex={0}
                           role="region"
                           aria-label="Batch run results"
-                          className="mt-2 max-h-40 shrink-0 overflow-auto rounded-xl border border-border"
+                          className="mt-3 max-h-48 shrink-0 overflow-auto rounded-xl border border-border"
                         >
                           <table className="w-full text-xs tabular-nums">
                             <caption className="sr-only">
                               Batch simulation sweep results
                             </caption>
-                            <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm">
-                              <tr>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">#</th>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">T</th>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">d0</th>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Fill %</th>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Passivated</th>
-                                <th scope="col" className="px-2 py-1.5 text-left font-semibold">Jammed</th>
-                              </tr>
+                            <thead className="sticky top-0 bg-muted text-foreground">
                             </thead>
                             <tbody>
                               {batchResults.map((r) => (

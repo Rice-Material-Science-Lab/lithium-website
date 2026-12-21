@@ -1,13 +1,5 @@
-/**
- * Prints (or saves as PDF) a single element instead of the whole page.
- *
- * The page switches to light mode, then the element is copied into a
- * print-only container (#print-root) and everything else is hidden by the
- * @media print rules in app/globals.css. Copying sidesteps fixed dialogs,
- * scroll areas and animations that would otherwise break the printed layout.
- * Canvas drawings are copied pixel for pixel. The document title becomes the
- * default PDF file name.
- */
+// Prints a single element via #print-root (see @media print in globals.css)
+// to sidestep fixed dialogs, scroll areas, and animations.
 export function printSection(el: HTMLElement, title: string) {
   const root = document.documentElement
   const wasDark = root.classList.contains("dark")

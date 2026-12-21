@@ -39,11 +39,8 @@ export default function AtomCountsChart({
   }[]
 }) {
   const [mounted, setMounted] = useState(false)
-  // x-axis: simulated time (smooth, near-linear growth) or KMC step count
   const [xMode, setXMode] = useState<"time" | "step">("time")
 
-  // Series colours are theme tokens (app/globals.css): they follow
-  // light/dark mode on their own and match the lattice.
   const chartConfig = {
     free: { label: "Free", color: "var(--lattice-free)" },
     deposited: { label: "Deposited", color: "var(--lattice-deposited)" },
@@ -66,7 +63,7 @@ export default function AtomCountsChart({
         <div
           role="radiogroup"
           aria-label="Chart x-axis"
-          className="flex rounded-full border border-border p-0.5 text-xs"
+          className="flex rounded-xl border border-border p-0.5 text-xs"
         >
           {(
             [
@@ -79,9 +76,23 @@ export default function AtomCountsChart({
               type="button"
               role="radio"
               aria-checked={xMode === value}
+              tabIndex={xMode === value ? 0 : -1}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault()
+                  const next = value === "time" ? "step" : "time"
+                  setXMode(next)
+                  ;(
+                    e.currentTarget.parentElement?.querySelector(
+                      `[data-axis="${next}"]`
+                    ) as HTMLButtonElement | null
+                  )?.focus()
+                }
+              }}
+              data-axis={value}
               onClick={() => setXMode(value)}
               className={
-                "rounded-full px-2.5 py-2.5 font-medium transition-colors " +
+                "min-h-11 rounded-lg px-3 font-medium transition-colors sm:min-h-8 " +
                 (xMode === value
                   ? "bg-brand text-brand-foreground"
                   : "text-muted-foreground hover:text-foreground")
@@ -179,8 +190,12 @@ export default function AtomCountsChart({
       </div>
     </div>
   ) : (
-    <div className="flex h-full w-full items-center justify-center">
-      Loading...
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex h-full w-full items-center justify-center text-sm text-muted-foreground"
+    >
+      Loading chart…
     </div>
   )
 }

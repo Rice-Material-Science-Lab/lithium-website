@@ -76,14 +76,14 @@ const markdownComponents: Components = {
     const isInline = !className;
 
     return !isInline && match ? (
-      <pre className="my-2! overflow-hidden rounded-lg bg-muted/60 dark:bg-transparent">
-        <code className={`${className} rounded-3xl`} {...props}>
+      <pre className="my-2! overflow-x-auto rounded-lg bg-muted/60 p-3 dark:bg-transparent">
+        <code className={className} {...props}>
           {children}
         </code>
       </pre>
     ) : (
       <code
-        className="px-2! py-0! rounded-lg bg-muted text-foreground"
+        className="rounded-md bg-muted px-1.5! py-0.5! text-foreground"
         {...props}
       >
         {children}
@@ -91,7 +91,7 @@ const markdownComponents: Components = {
     );
   },
   a: ({ children, href }) => (
-    <a href={href} className="inline text-brand underline text-md">
+    <a href={href} className="inline text-sm text-current underline underline-offset-2">
       {children}
     </a>
   ),
@@ -103,6 +103,44 @@ const markdownComponents: Components = {
 const markdownPlugins = [remarkGfm, remarkExtendedTable];
 const markdownRehypePlugins = [rehypeHighlight];
 
+let hljsThemeRefs = 0;
+let hljsLinkEl: HTMLLinkElement | null = null;
+let hljsObserver: MutationObserver | null = null;
+
+function mountHljsTheme() {
+  if (hljsThemeRefs === 0) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.id = "highlight-js-theme";
+    const updateTheme = () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      link.href = isDark
+        ? "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/tomorrow-night-blue.min.css"
+        : "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css";
+    };
+    updateTheme();
+    document.head.appendChild(link);
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    hljsLinkEl = link;
+    hljsObserver = observer;
+  }
+  hljsThemeRefs += 1;
+
+  return () => {
+    hljsThemeRefs -= 1;
+    if (hljsThemeRefs === 0) {
+      hljsObserver?.disconnect();
+      hljsLinkEl?.remove();
+      hljsObserver = null;
+      hljsLinkEl = null;
+    }
+  };
+}
+
 export const MemoizedMarkdown = memo(function MemoizedMarkdown({
   content,
   className,
@@ -110,32 +148,7 @@ export const MemoizedMarkdown = memo(function MemoizedMarkdown({
   content: string;
   className?: string;
 }) {
-  useEffect(() => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.id = "highlight-js-theme";
-
-    const updateTheme = () => {
-      const isDark = document.documentElement.classList.contains("dark");
-      link.href = isDark
-        ? "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/tomorrow-night-blue.min.css"
-        : "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css";
-    };
-
-    updateTheme();
-    document.head.appendChild(link);
-
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => {
-      observer.disconnect();
-      document.head.removeChild(link);
-    };
-  }, []);
+  useEffect(() => mountHljsTheme(), []);
 
   const renderedMarkdown = useMemo(
     () => (

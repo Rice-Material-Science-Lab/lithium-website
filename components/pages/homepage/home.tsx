@@ -29,6 +29,7 @@ import QuizSection from "./section-cards/quiz-section"
 import Hero from "./section-cards/hero"
 import DeviceGuide from "./section-cards/device-guide"
 import BatteryCheckup from "./section-cards/battery-checkup"
+import EvChargingSchedule from "./section-cards/ev-charging-schedule"
 import {
   AviationIcon,
   ConsumerTechIcon,
@@ -154,27 +155,23 @@ export default function HomepageClientView() {
                 href="/sim"
                 className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl bg-brand-strong p-6 text-primary-foreground focus-visible:outline-brand sm:flex-row sm:items-center sm:justify-between sm:p-8"
               >
-                <div
-                  aria-hidden
-                  className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-primary-foreground/10 blur-3xl transition-transform duration-700 group-hover:scale-125"
-                />
                 <div className="relative flex items-start gap-4">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/15">
-                    <FlaskConical className="h-6 w-6" />
+                    <FlaskConical aria-hidden="true" className="h-6 w-6" />
                   </div>
                   <div>
                     <p className="text-lg font-bold">
                       Watch dendrites grow atom by atom
                     </p>
-                    <p className="mt-1 text-sm text-primary-foreground/80">
+                    <p className="mt-1 text-sm text-primary-foreground/85">
                       Our kinetic Monte Carlo simulator lets you change the
                       conditions and see what the lithium does.
                     </p>
                   </div>
                 </div>
-                <span className="relative inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-primary-foreground px-5 text-sm font-semibold text-brand-strong transition-transform group-hover:translate-x-1 sm:self-auto">
+                <span className="relative inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-primary-foreground px-5 text-sm font-semibold text-brand-strong transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none sm:self-auto">
                   Open the simulator
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </span>
               </Link>
             </div>
@@ -214,12 +211,13 @@ export default function HomepageClientView() {
             index="05"
             eyebrow="Your battery"
             title="Personal advice for the batteries you own"
-            description="Tell us what you use and how you charge it, and get advice that fits. Then see how much capacity your own battery has left."
+            description="Tell us what you use and how you charge it, and get advice that fits. Then see how much capacity your own battery has left, or build an AI charging schedule for your EV."
             ask="How can I tell if my battery is wearing out?"
           >
             <div className="space-y-6">
               <BatteryCheckup />
               <DeviceGuide />
+              <EvChargingSchedule />
             </div>
           </SectionShell>
 
@@ -227,7 +225,7 @@ export default function HomepageClientView() {
             id="chemistry"
             index="06"
             eyebrow="Chemistry"
-            title="The anode decides how easily dendrites grow"
+            title="How the anode shapes dendrite growth"
             description="Dendrites grow on the anode, the negative electrode that lithium flows into while charging. What it's made of changes how likely lithium is to pile up as metal, and it trades off against how much energy the battery holds and how long it lasts."
             ask="Why does lithium metal form dendrites more easily than graphite?"
           >
@@ -271,12 +269,8 @@ export default function HomepageClientView() {
         <section
           id="quiz"
           aria-labelledby="quiz-title"
-          className="relative mt-8 overflow-hidden border-t border-border bg-linear-to-b from-brand/10 via-background to-background py-20 sm:py-28"
+          className="relative mt-8 overflow-hidden border-t border-border bg-brand/5 py-20 sm:py-28"
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute top-0 left-1/2 h-80 w-3xl -translate-x-1/2 rounded-full bg-primary/20 blur-3xl dark:bg-brand/10"
-          />
           <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
             <Reveal className="mb-10 text-center">
               <Eyebrow className="justify-center">Check yourself</Eyebrow>
@@ -306,26 +300,26 @@ export default function HomepageClientView() {
             · In collaboration with Prof. Ming Tang&rsquo;s Mesoscale Materials
             Science Group, Rice University
           </p>
-          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-5">
-            <Link href="/sim" className="transition-colors hover:text-foreground">
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-2 gap-y-1">
+            <Link href="/sim" className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9">
               Simulator
             </Link>
-            <Link href="/library" className="transition-colors hover:text-foreground">
+            <Link href="/library" className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9">
               Library
             </Link>
             <Link
               href="/research"
-              className="transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9"
             >
               Research
             </Link>
             <Link
               href="/references"
-              className="transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9"
             >
               References
             </Link>
-            <Link href="/about" className="transition-colors hover:text-foreground">
+            <Link href="/about" className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9">
               About
             </Link>
             <a
@@ -340,7 +334,7 @@ export default function HomepageClientView() {
                   behavior: reduce ? "auto" : "smooth",
                 })
               }}
-              className="transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground sm:min-h-9"
             >
               Back to top
             </a>
