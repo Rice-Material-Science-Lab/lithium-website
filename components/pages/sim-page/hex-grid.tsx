@@ -23,17 +23,17 @@ function DisplayHexGrid({
   useEffect(() => {
     const handle = requestAnimationFrame(() => setMounted(true))
     
-    const handleMouseUp = () => {
+    const handlePointerEnd = () => {
       lastInteractedCellRef.current = null
     }
-    
-    window.addEventListener("mouseup", handleMouseUp)
-    window.addEventListener("touchend", handleMouseUp)
-    
+
+    window.addEventListener("pointerup", handlePointerEnd)
+    window.addEventListener("pointercancel", handlePointerEnd)
+
     return () => {
       cancelAnimationFrame(handle)
-      window.removeEventListener("mouseup", handleMouseUp)
-      window.removeEventListener("touchend", handleMouseUp)
+      window.removeEventListener("pointerup", handlePointerEnd)
+      window.removeEventListener("pointercancel", handlePointerEnd)
     }
   }, [])
 
@@ -50,6 +50,24 @@ function DisplayHexGrid({
       }
     },
     [onCellClick]
+  )
+
+  // Mouse, touch and pen all go through pointer events on the container, so
+  // a click or tap toggles a cell exactly once and a drag paints each cell
+  // it passes over once. Per-cell mouse/click handlers would fire on top of
+  // these (and after the ref is cleared on release), toggling cells twice.
+  const interactAtPoint = useCallback(
+    (clientX: number, clientY: number) => {
+      const target = document.elementFromPoint(clientX, clientY)
+      const cell = target?.closest("[data-lat-x][data-lat-y]")
+      if (!cell) return
+      const x = Number(cell.getAttribute("data-lat-x"))
+      const y = Number(cell.getAttribute("data-lat-y"))
+      if (Number.isInteger(x) && Number.isInteger(y)) {
+        handleInteraction(x, y)
+      }
+    },
+    [handleInteraction]
   )
 
   const safeHeight = width > 0 ? Math.min(height, Math.ceil(data.length / width)) : 0
@@ -105,18 +123,20 @@ function DisplayHexGrid({
       role="region"
       aria-label="LKMC simulation hexagonal lattice"
       onDragStart={(e) => e.preventDefault()}
+      onPointerDown={
+        onCellClick
+          ? (e) => {
+              if (e.button !== 0) return
+              lastInteractedCellRef.current = null
+              interactAtPoint(e.clientX, e.clientY)
+            }
+          : undefined
+      }
       onPointerMove={
         onCellClick
           ? (e) => {
               if (e.buttons !== 1 && e.pointerType !== "touch") return
-              const target = document.elementFromPoint(e.clientX, e.clientY)
-              const cell = target?.closest("[data-lat-x][data-lat-y]")
-              if (!cell) return
-              const x = Number(cell.getAttribute("data-lat-x"))
-              const y = Number(cell.getAttribute("data-lat-y"))
-              if (Number.isInteger(x) && Number.isInteger(y)) {
-                handleInteraction(x, y)
-              }
+              interactAtPoint(e.clientX, e.clientY)
             }
           : undefined
       }
@@ -140,21 +160,8 @@ function DisplayHexGrid({
                   s={hex.s}
                   data={{ latX: hex.latX, latY: hex.latY }}
                   cellStyle={{ outline: "none" }}
-                  onClick={
-                    interactive ? () => handleInteraction(hex.latX, hex.latY) : undefined
-                  }
-                  onMouseDown={
-                    interactive ? () => handleInteraction(hex.latX, hex.latY) : undefined
-                  }
-                  onMouseEnter={
-                    interactive
-                      ? (e: React.MouseEvent) => {
-                          if (e.buttons === 1) {
-                            handleInteraction(hex.latX, hex.latY)
-                          }
-                        }
-                      : undefined
-                  }
+                  data-lat-x={interactive ? hex.latX : undefined}
+                  data-lat-y={interactive ? hex.latY : undefined}
                   style={{
                     fill: getColor(hex.value),
                     stroke: "var(--lattice-grid)",
