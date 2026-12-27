@@ -45,7 +45,8 @@ export const evScheduleRequestSchema = z.object({
     .max(
       MAX_EV_MODEL_CHARS,
       `Keep the EV model under ${MAX_EV_MODEL_CHARS} characters.`
-    ),
+    )
+    .regex(/^[^<>]*$/, "Remove < and > from the EV model name."),
   charger: z.enum(["level1", "level2", "public-dcfc", "mixed"]).optional(),
   climate: z.enum(["cold", "mild", "hot", "seasonal"]).optional(),
   dailyDriving: z.enum(["light", "typical", "heavy"]).optional(),
