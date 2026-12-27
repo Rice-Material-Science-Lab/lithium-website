@@ -56,15 +56,23 @@ export default function ChatPanelBody({
     onFloatingChange(false)
     const target = lastFocusedRef.current
     lastFocusedRef.current = null
-    requestAnimationFrame(() => target?.focus())
+    requestAnimationFrame(() => {
+      if (target?.isConnected) target.focus()
+    })
   }, [onOpenChange, onFloatingChange])
 
+  // Remember what had focus only when the panel opens. Switching between
+  // docked and floating keeps the panel open, so the original trigger stays.
   useEffect(() => {
     if (!open) return
     lastFocusedRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
     requestAnimationFrame(() => inputRef.current?.focus())
 
     function handleClickOutside(e: MouseEvent) {
