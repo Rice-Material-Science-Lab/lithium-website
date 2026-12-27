@@ -966,10 +966,15 @@ export default function SimPageClientView() {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.code !== "Space") return
+      // A control that already handled Space (e.g. a select option) owns it.
+      if (e.defaultPrevented) return
       const target = e.target as HTMLElement | null
       const tag = target?.tagName
       const role = target?.getAttribute("role")
       if (
+        target?.closest(
+          '[role="listbox"], [role="option"], [role="combobox"], [role="menu"], [role="menuitem"], [role="checkbox"]'
+        ) ||
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
         tag === "BUTTON" ||
