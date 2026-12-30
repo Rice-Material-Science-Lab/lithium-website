@@ -71,7 +71,9 @@ export async function POST(req: Request) {
 
   const prompt = [
     "Create an educational EV charging schedule for the following vehicle and optional setup:",
-    `<ev_model>${model}</ev_model>`,
+    // The schema rejects < and >; escaping again keeps the tag closed if
+    // that check ever changes.
+    `<ev_model>${model.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</ev_model>`,
     `Charger setup: ${optionLabel(CHARGER_OPTIONS, charger)}`,
     `Local climate: ${optionLabel(CLIMATE_OPTIONS, climate)}`,
     `Typical daily driving: ${optionLabel(DRIVING_OPTIONS, dailyDriving)}`,

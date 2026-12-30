@@ -14,6 +14,7 @@ export default function DendriteVideos({ paused = false }: { paused?: boolean })
 
   const lightRef = useRef<HTMLVideoElement>(null)
   const darkRef = useRef<HTMLVideoElement>(null)
+  const lastActiveRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
     const handle = requestAnimationFrame(() => setMounted(true))
@@ -35,6 +36,19 @@ export default function DendriteVideos({ paused = false }: { paused?: boolean })
 
     const active = isDark ? dark : light
     const inactive = isDark ? light : dark
+
+    // Only one video plays at a time, so on a theme switch hand the playing
+    // position over to the newly visible video instead of resuming it from
+    // wherever it was left (or from the start, if it never loaded).
+    const previous = lastActiveRef.current
+    if (previous && previous !== active) {
+      const duration = active.duration
+      let target = previous.currentTime
+      if (Number.isFinite(duration) && duration > 0) target %= duration
+      active.currentTime = target
+    }
+    lastActiveRef.current = active
+
     inactive.pause()
     if (active.paused) active.play().catch(() => {})
 
